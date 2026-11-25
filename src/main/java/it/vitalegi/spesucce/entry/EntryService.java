@@ -1,0 +1,129 @@
+package it.vitalegi.spesucce.entry;
+
+import it.vitalegi.spesucce.account.AccountService;
+import it.vitalegi.spesucce.board.BoardAccess;
+import it.vitalegi.spesucce.category.CategoryService;
+import it.vitalegi.spesucce.tag.TagService;
+import it.vitalegi.spesucce.user.UserService;
+import jakarta.enterprise.context.RequestScoped;
+import jakarta.inject.Inject;
+import jakarta.transaction.Transactional;
+import jakarta.ws.rs.BadRequestException;
+import jakarta.ws.rs.NotFoundException;
+
+import java.time.LocalDate;
+import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
+
+@RequestScoped
+public class EntryService {
+
+    static final int DEFAULT_PAGE_SIZE = 50;
+    static final int MAX_PAGE_SIZE = 200;
+
+    @Inject
+    EntryMapper mapper;
+
+    @Inject
+    BoardAccess access;
+
+    @Inject
+    UserService userService;
+
+    @Inject
+    AccountService accountService;
+
+    @Inject
+    CategoryService categoryService;
+
+    @Inject
+    TagService tagService;
+
+    public EntryPage search(long boardId, String search, Long accountId, Long categoryId, LocalDate from, LocalDate to,
+                            List<Long> tagIds, String sort, String dir, Integer page, Integer size) {
+        access.requireMember(boardId);
+        int pageIndex = page == null ? 0 : page;
+        int pageSize = size == null ? DEFAULT_PAGE_SIZE : size;
+        if (pageIndex < 0 || pageSize < 1 || pageSize > MAX_PAGE_SIZE) {
+            throw new BadRequestException("Paginazione non valida");
+        }
+        EntrySearch criteria = new EntrySearch(boardId, likePattern(search), accountId, categoryId, from, to,
+                tagIds == null ? List.of() : tagIds, EntrySort.orderBy(sort, dir), pageSize, pageIndex * pageSize);
+        List<Entry> items = withTags(mapper.search(criteria));
+        return new EntryPage(items, mapper.count(criteria), pageIndex, pageSize);
+    }
+
+    public Entry get(long boardId, long entryId) {
+        access.requireMember(boardId);
+        return requireEntry(boardId, entryId);
+    }
+
+    @Transactional
+    public Entry create(long boardId, EntryRequest request) {
+        access.requireMember(boardId);
+        validateReferences(boardId, request);
+        long entryId = mapper.insert(boardId, request.date(), request.accountId(), request.categoryId(),
+                request.amount(), request.trimmedDescription(), userService.currentId());
+        replaceTags(entryId, request.tagIdsOrEmpty());
+        return requireEntry(boardId, entryId);
+    }
+
+    @Transactional
+    public Entry update(long boardId, long entryId, EntryRequest request) {
+        access.requireMember(boardId);
+        requireEntry(boardId, entryId);
+        validateReferences(boardId, request);
+        mapper.update(boardId, entryId, request.date(), request.accountId(), request.categoryId(),
+                request.amount(), request.trimmedDescription(), userService.currentId());
+        replaceTags(entryId, request.tagIdsOrEmpty());
+        return requireEntry(boardId, entryId);
+    }
+
+    @Transactional
+    public void delete(long boardId, long entryId) {
+        access.requireMember(boardId);
+        requireEntry(boardId, entryId);
+        mapper.delete(boardId, entryId);
+    }
+
+    private void validateReferences(long boardId, EntryRequest request) {
+        accountService.requireAccount(boardId, request.accountId());
+        categoryService.requireCategory(boardId, request.categoryId());
+        tagService.requireTags(boardId, request.tagIdsOrEmpty());
+    }
+
+    private void replaceTags(long entryId, List<Long> tagIds) {
+        mapper.deleteTags(entryId);
+        if (!tagIds.isEmpty()) {
+            mapper.insertTags(entryId, tagIds);
+        }
+    }
+
+    Entry requireEntry(long boardId, long entryId) {
+        Entry entry = mapper.find(boardId, entryId);
+        if (entry == null) {
+            throw new NotFoundException("Entry non trovata");
+        }
+        return withTags(List.of(entry)).getFirst();
+    }
+
+    private List<Entry> withTags(List<Entry> entries) {
+        if (entries.isEmpty()) {
+            return entries;
+        }
+        Map<Long, List<Long>> tagsByEntry = mapper.findTags(entries.stream().map(Entry::getId).toList()).stream()
+                .collect(Collectors.groupingBy(EntryTag::getEntryId,
+                        Collectors.mapping(EntryTag::getTagId, Collectors.toList())));
+        entries.forEach(e -> e.setTagIds(tagsByEntry.getOrDefault(e.getId(), List.of())));
+        return entries;
+    }
+
+    static String likePattern(String search) {
+        if (search == null || search.isBlank()) {
+            return null;
+        }
+        String escaped = search.trim().replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
+        return "%" + escaped + "%";
+    }
+}
