@@ -1,0 +1,92 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="it.vitalegi.spesucce.goal.GoalMapper">
+
+    <sql id="columns">
+        g.id, g.board_id, g.category_id, g.valid_from, g.valid_to FROM goal g
+    </sql>
+
+    <!--
+      Precedenza per una data: categoria con intervallo > default di categoria > globale con intervallo >
+      default globale. Espressioni su "g" (goal), ${categoryExpr} e ${dateExpr} sono testo SQL interno.
+    -->
+    <sql id="applicableWhere">
+        g.board_id = #{boardId}
+        AND (g.category_id IS NULL OR g.category_id = ${categoryExpr})
+        AND (g.valid_from IS NULL OR ${dateExpr} BETWEEN g.valid_from AND g.valid_to)
+    </sql>
+    <sql id="applicableOrder">
+        ORDER BY (g.category_id IS NULL), (g.valid_from IS NULL)
+        LIMIT 1
+    </sql>
+
+    <select id="findByBoard" resultType="it.vitalegi.spesucce.goal.Goal">
+        SELECT <include refid="columns"/>
+        WHERE g.board_id = #{boardId}
+        ORDER BY g.category_id NULLS FIRST, g.valid_from NULLS FIRST, g.id
+    </select>
+
+    <select id="find" resultType="it.vitalegi.spesucce.goal.Goal">
+        SELECT <include refid="columns"/>
+        WHERE g.board_id = #{boardId} AND g.id = #{goalId}
+    </select>
+
+    <select id="findApplicable" resultType="it.vitalegi.spesucce.goal.Goal">
+        SELECT <include refid="columns"/>
+        WHERE <include refid="applicableWhere">
+            <property name="categoryExpr" value="#{categoryId}::bigint"/>
+            <property name="dateExpr" value="#{date}::date"/>
+        </include>
+        <include refid="applicableOrder"/>
+    </select>
+
+    <select id="findShares" resultType="it.vitalegi.spesucce.goal.GoalShare">
+        SELECT g.id AS goal_id, a.id AS account_id, COALESCE(s.percentage, 0) AS percentage
+        FROM goal g
+        JOIN account a ON a.board_id = g.board_id
+        LEFT JOIN goal_share s ON s.goal_id = g.id AND s.account_id = a.id
+        WHERE g.board_id = #{boardId} AND g.id IN
+        <foreach item="id" collection="goalIds" open="(" separator="," close=")">#{id}</foreach>
+        ORDER BY g.id, a.id
+    </select>
+
+    <select id="lockBoard" resultType="long">
+        SELECT id FROM board WHERE id = #{boardId} FOR UPDATE
+    </select>
+
+    <select id="existsConflict" resultType="boolean">
+        SELECT EXISTS (
+          SELECT 1 FROM goal g
+          WHERE g.board_id = #{boardId}
+            AND g.category_id IS NOT DISTINCT FROM #{categoryId}::bigint
+            <if test="excludeId != null">AND g.id &lt;&gt; #{excludeId}</if>
+            <choose>
+                <when test="from == null">AND g.valid_from IS NULL</when>
+                <otherwise>AND g.valid_from &lt;= #{to} AND g.valid_to &gt;= #{from}</otherwise>
+            </choose>
+        )
+    </select>
+
+    <select id="insert" resultType="long">
+        INSERT INTO goal (board_id, category_id, valid_from, valid_to)
+        VALUES (#{boardId}, #{categoryId}, #{from}, #{to})
+        RETURNING id
+    </select>
+
+    <update id="update">
+        UPDATE goal SET category_id = #{categoryId}, valid_from = #{from}, valid_to = #{to}
+        WHERE board_id = #{boardId} AND id = #{goalId}
+    </update>
+
+    <delete id="delete">
+        DELETE FROM goal WHERE board_id = #{boardId} AND id = #{goalId}
+    </delete>
+
+    <delete id="deleteShares">
+        DELETE FROM goal_share WHERE goal_id = #{goalId}
+    </delete>
+
+    <insert id="insertShare">
+        INSERT INTO goal_share (goal_id, account_id, percentage) VALUES (#{goalId}, #{accountId}, #{percentage})
+    </insert>
+</mapper>

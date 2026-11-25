@@ -137,3 +137,24 @@ Tutti gli endpoint sono per i membri della board. Convenzioni di calcolo:
 - Le settimane iniziano il lunedì. Al massimo 1000 periodi per richiesta (altrimenti 400); `from` > `to` → 400.
 - SQL in `stats/StatsMapper.xml`: frammenti riusati con `<sql>` / `<include>` e proprietà con nome; nessun valore
   dell'utente concatenato, l'unità di tempo arriva solo dall'enum `Granularity`.
+
+## Obiettivi
+
+Gli obiettivi dicono come le **uscite** della board vanno ripartite tra gli account (es. Giorgio 60%, Federica 40%).
+Gestione owner, lettura per tutti i membri.
+
+- `POST /boards/{id}/goals` / `PUT .../{goalId}` con `{categoryId?, validFrom?, validTo?, shares: [{accountId,
+  percentage}]}`:
+  1. date entrambe presenti (con `validFrom <= validTo`) o entrambe assenti (default), altrimenti 400;
+  2. categoria della board (404) e di tipo `EXPENSE` (400);
+  3. una quota per ogni account della board: account estraneo 404, duplicato o mancante 400, percentuale fuori da
+     0–100 o somma diversa da 100 (tolleranza 0,01) 400;
+  4. nello stesso ambito un secondo default o un intervallo sovrapposto (anche di un solo giorno) danno 409;
+     intervalli adiacenti sono ammessi. In modifica l'obiettivo non entra in conflitto con sé stesso;
+  5. in modifica le quote vengono **sostituite**.
+- `GET /boards/{id}/goals`: tutti gli obiettivi (globali prima, poi per categoria; default prima degli intervalli),
+  ciascuno con le quote di **tutti** gli account attuali (0 per quelli senza quota).
+- `GET /boards/{id}/goals/{goalId}`, `DELETE .../{goalId}`.
+- `GET /boards/{id}/goals/applicable?date&categoryId`: l'obiettivo che vale alla data per la categoria (senza
+  `categoryId` solo i globali), secondo la precedenza categoria con intervallo > default di categoria > globale con
+  intervallo > default globale. 204 se nessuno vale; `date` obbligatoria (400).

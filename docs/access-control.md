@@ -11,6 +11,8 @@ L'utente è identificato dal `sub` del token Cognito (o, solo nella sandbox, dal
 | Modificare / cancellare la board | ✅ | 403 | 404 |
 | Creare inviti, rimuovere membri | ✅ | 403 | 404 |
 | Gestire account, categorie, tag | ✅ | 403 | 404 |
+| Gestire gli obiettivi | ✅ | 403 | 404 |
+| Vedere gli obiettivi | ✅ | ✅ | 404 |
 | Scegliere il proprio account preferito | ✅ | ✅ | 404 |
 | Inserire, modificare, cancellare movimenti (su **tutti** gli account) | ✅ | ✅ | 404 |
 | Operazioni in blocco sui movimenti | ✅ | ✅ | 404 |
@@ -23,9 +25,9 @@ Lo stesso vale per elementi di un'altra board usati in una richiesta (account, c
 
 | Codice | Quando |
 |---|---|
-| 400 | validazione fallita (campi mancanti, trasferimento con origine = destinazione, importi ≤ 0 o con più di 6 decimali, valuta non ISO, ordinamento non ammesso, paginazione fuori range) |
+| 400 | validazione fallita (campi mancanti, trasferimento con origine = destinazione, importi ≤ 0 o con più di 6 decimali, valuta non ISO, ordinamento non ammesso, paginazione fuori range, obiettivo con quote incomplete o che non sommano a 100, categoria di entrata in un obiettivo, una sola data) |
 | 401 | utente non autenticato |
 | 403 | azione riservata all'owner |
 | 404 | board / elemento inesistente o non accessibile; token d'invito sconosciuto |
-| 409 | nome duplicato; cancellazione di account o categoria con movimenti; rimozione dell'owner |
+| 409 | nome duplicato; cancellazione di account o categoria con movimenti; rimozione dell'owner; obiettivo di default doppio o intervallo sovrapposto nello stesso ambito |
 | 410 | invito scaduto o già usato |

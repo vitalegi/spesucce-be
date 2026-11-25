@@ -22,6 +22,10 @@ erDiagram
     tag ||--o{ entry_tag : "etichetta"
     board ||--o{ transfer : "contiene"
     account ||--o{ transfer : "origine / destinazione"
+    board ||--o{ goal : "contiene"
+    category |o--o{ goal : "ambito"
+    goal ||--o{ goal_share : "ripartisce"
+    account ||--o{ goal_share : "quota"
 ```
 
 ## Tabelle
@@ -93,6 +97,25 @@ categoria**. Campi: `transfer_date`, `amount` (`NUMERIC(19,6)`, > 0), `descripti
 **Modello B**: i trasferimenti contano nelle uscite nette per account (chi paga per un altro, o pareggia un debito, si
 avvicina al proprio obiettivo) ma non entrano nelle statistiche per categoria né nel totale della board.
 
+### `goal` e `goal_share`
+Obiettivo di ripartizione delle uscite tra gli account della board (BE-13).
+
+| Colonna | Note |
+|---|---|
+| `category_id` | null = obiettivo **globale**; altrimenti una categoria di **uscita** della board |
+| `valid_from`, `valid_to` | entrambe null = obiettivo di **default** (vale sempre); altrimenti intervallo di date esatte, estremi inclusi, `valid_from <= valid_to` |
+
+`goal_share` (PK `(goal_id, account_id)`) contiene la percentuale (`NUMERIC(9,6)`, 0–100) di ogni account. Alla
+creazione serve una quota per **ogni** account della board e la somma deve essere 100% (tolleranza 0,01); gli account
+creati dopo valgono 0% finché l'obiettivo non viene modificato.
+
+Nello stesso ambito (globale o una categoria) non possono esistere due default (`goal_default_uq`) né due intervalli
+sovrapposti (controllo nel service, con lock sulla riga della board). Eliminare una categoria elimina i suoi obiettivi;
+eliminare un account (possibile solo senza movimenti) elimina le sue quote.
+
+**Precedenza** per una data e una categoria: obiettivo della categoria con intervallo > default della categoria >
+globale con intervallo > default globale.
+
 ## Vincoli di cancellazione
 
 | Elemento | Regola | Implementazione |
@@ -101,6 +124,7 @@ avvicina al proprio obiettivo) ma non entrano nelle statistiche per categoria n�
 | Account con movimenti (entry o trasferimenti) | non cancellabile (409) | controllo nel service + FK `entry.account_id`, `transfer.*_account_id` |
 | Categoria con entry | non cancellabile (409): le entry vanno prima spostate o cancellate | controllo nel service + FK |
 | Tag | cancellabile, sparisce dalle entry | `ON DELETE CASCADE` su `entry_tag` |
+| Obiettivo | cancellabile; sparisce con la sua categoria | `ON DELETE CASCADE` su `goal.category_id` e `goal_share` |
 | Membro | rimovibile (non l'owner); account ed entry restano | `board_member` |
 
 ## Convenzioni
@@ -115,5 +139,5 @@ avvicina al proprio obiettivo) ma non entrano nelle statistiche per categoria n�
 ## Evoluzioni previste
 
 - Archiviazione di account e categorie (BE-20), colore e icona (BE-21), nome visualizzato (BE-22).
-- Obiettivi di spesa in percentuale per intervallo temporale (BE-13), ricorrenze (BE-15), cashflow (BE-16),
+- Ricorrenze (BE-15), cashflow (BE-16),
   audit log (BE-17).
