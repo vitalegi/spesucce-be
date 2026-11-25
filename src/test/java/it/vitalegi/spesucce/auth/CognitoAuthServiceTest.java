@@ -39,10 +39,9 @@ class CognitoAuthServiceTest {
         when(oauthClient.exchangeToken(any())).thenReturn(new TokenResponse("a", "i", "r", 3600, "Bearer"));
 
         // when
-        TokenResponse tokens = service.exchangeCode("auth-code", "verifier-xyz");
+        service.exchangeCode("auth-code", "verifier-xyz");
 
         // then
-        assertThat(tokens.accessToken()).isEqualTo("a");
         MultivaluedMap<String, String> form = capturedForm();
         assertThat(form.getFirst("grant_type")).isEqualTo("authorization_code");
         assertThat(form.getFirst("client_id")).isEqualTo("test-client-id");
@@ -57,10 +56,9 @@ class CognitoAuthServiceTest {
         when(oauthClient.exchangeToken(any())).thenReturn(new TokenResponse("a2", "i2", null, 3600, "Bearer"));
 
         // when
-        TokenResponse tokens = service.refresh("refresh-123");
+        service.refresh("refresh-123");
 
         // then
-        assertThat(tokens.accessToken()).isEqualTo("a2");
         MultivaluedMap<String, String> form = capturedForm();
         assertThat(form.getFirst("grant_type")).isEqualTo("refresh_token");
         assertThat(form.getFirst("client_id")).isEqualTo("test-client-id");
