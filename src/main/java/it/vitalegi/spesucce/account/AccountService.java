@@ -1,0 +1,77 @@
+package it.vitalegi.spesucce.account;
+
+import it.vitalegi.spesucce.board.BoardAccess;
+import it.vitalegi.spesucce.user.UserService;
+import jakarta.enterprise.context.RequestScoped;
+import jakarta.inject.Inject;
+import jakarta.transaction.Transactional;
+import jakarta.ws.rs.NotFoundException;
+
+import java.util.List;
+
+@RequestScoped
+public class AccountService {
+
+    @Inject
+    AccountMapper mapper;
+
+    @Inject
+    BoardAccess access;
+
+    @Inject
+    UserService userService;
+
+    public List<Account> list(long boardId) {
+        access.requireMember(boardId);
+        return mapper.findByBoard(boardId);
+    }
+
+    @Transactional
+    public Account create(long boardId, AccountRequest request) {
+        access.requireOwner(boardId);
+        long id = mapper.insert(boardId, request.name().trim(), request.initialBalanceOrZero());
+        return mapper.find(boardId, id);
+    }
+
+    @Transactional
+    public Account update(long boardId, long accountId, AccountRequest request) {
+        access.requireOwner(boardId);
+        requireAccount(boardId, accountId);
+        mapper.update(boardId, accountId, request.name().trim(), request.initialBalanceOrZero());
+        return mapper.find(boardId, accountId);
+    }
+
+    @Transactional
+    public void delete(long boardId, long accountId) {
+        access.requireOwner(boardId);
+        requireAccount(boardId, accountId);
+        mapper.delete(boardId, accountId);
+    }
+
+    public FavouriteAccountDto getFavourite(long boardId) {
+        access.requireMember(boardId);
+        return new FavouriteAccountDto(mapper.findFavourite(boardId, userService.currentId()));
+    }
+
+    @Transactional
+    public FavouriteAccountDto setFavourite(long boardId, FavouriteAccountDto request) {
+        access.requireMember(boardId);
+        long userId = userService.currentId();
+        if (request == null || request.accountId() == null) {
+            mapper.deleteFavourite(boardId, userId);
+        } else {
+            requireAccount(boardId, request.accountId());
+            mapper.upsertFavourite(boardId, userId, request.accountId());
+        }
+        return new FavouriteAccountDto(mapper.findFavourite(boardId, userId));
+    }
+
+    /** Account della board, o 404 se non esiste o appartiene a un'altra board. */
+    public Account requireAccount(long boardId, long accountId) {
+        Account account = mapper.find(boardId, accountId);
+        if (account == null) {
+            throw new NotFoundException("Account non trovato");
+        }
+        return account;
+    }
+}

@@ -40,6 +40,12 @@ public abstract class ApiTest {
         as(user).when().post("/invites/{token}/accept", token).then().statusCode(200);
     }
 
+    protected long createAccount(String owner, long boardId, String name) {
+        return as(owner).body(java.util.Map.of("name", name, "initialBalance", "0"))
+                .when().post("/boards/{id}/accounts", boardId)
+                .then().statusCode(201).extract().jsonPath().getLong("id");
+    }
+
     protected RequestSpecification anonymous() {
         return given().contentType(ContentType.JSON);
     }
