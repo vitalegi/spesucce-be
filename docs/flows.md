@@ -162,6 +162,34 @@ l'istantanea JSON dell'elemento.
 `{items: [{id, createdAt, user, entityType, entityId, action, data}], total, page, size}`; `size` 1–200 (default 50),
 valori di `entityType`/`action` sconosciuti → 400. Con `entityType` + `entityId` si ottiene la storia di un elemento.
 
+## Import / export CSV
+
+**Export** (membri), testo `text/csv` separato da `;` con intestazione, RFC 4180 (campi con `;`, virgolette o a capo
+tra virgolette), date ISO, importi con il punto e senza zeri finali:
+- `GET /boards/{id}/export/entries`: `date;account;category;type;amount;description;tags;cashflowMonths` (tag separati
+  da `|`), solo entry reali (non le occorrenze delle ricorrenze), in ordine di data;
+- `GET /boards/{id}/export/transfers`: `date;fromAccount;toAccount;amount;description`.
+
+**Import** (owner, perché crea anagrafiche): corpo `text/plain` o `text/csv`, risposta
+`{entries, transfers, createdAccounts, createdCategories, createdTags, skipped: [{line, message}]}`.
+- `POST /boards/{id}/import/entries` e `.../import/transfers`: gli stessi formati dell'export (l'intestazione è
+  facoltativa);
+- `POST /boards/{id}/import/cosucce`: il TSV incollato dell'import di cosucce
+  (`gg/mm/aaaa ⇥ 50,15 € ⇥ categoria ⇥ descrizione ⇥ username`) oppure l'export di cosucce
+  (`aaaa/mm/gg;username;categoria;descrizione;importo;id`); il formato si riconosce dalla prima riga (tab = TSV).
+  Lo username diventa un account (persona), la categoria una categoria di **uscita**. Le righe con importo negativo
+  o nullo non vengono importate ma tornano in `skipped`: vanno analizzate a mano (attese come trasferimenti);
+- `POST /boards/{id}/import/budget-buddy`: CSV `date;debit account;credit account;category;amount;currency;description`
+  (date ISO, `gg/mm/aaaa` o `aaaa/mm/gg`). Solo addebito = uscita dal conto di addebito, solo accredito = entrata sul
+  conto di accredito, entrambi = trasferimento senza categoria; nessuno dei due = errore. La valuta, se presente,
+  deve essere quella della board. Il backup JSON di budget-buddy non è supportato.
+
+Regole comuni: importi `1250.15` o all'italiana `1.250,15 €` (con la virgola i punti sono separatori delle migliaia),
+al massimo 6 decimali; account, categorie (nome + tipo) e tag si cercano per nome senza distinguere maiuscole e
+vengono **creati** se mancano (saldo iniziale 0). L'import è **atomico**: con anche un solo errore risponde 400
+`{error, errors: [{line, message}]}` (al massimo 100 errori, `line` = riga del file, 0 = file intero) e non modifica
+nulla. Ogni entry, trasferimento e anagrafica creati finiscono nell'audit log. Al massimo 20.000 righe.
+
 ## Saldi e statistiche
 
 Tutti gli endpoint sono per i membri della board. "Entry" comprende anche le occorrenze delle ricorrenze fino alla

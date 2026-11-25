@@ -20,6 +20,8 @@ L'utente è identificato dal `sub` del token Cognito (o, solo nella sandbox, dal
 | Gestire le ricorrenze | ✅ | ✅ | 404 |
 | Vedere saldi, statistiche e cashflow | ✅ | ✅ | 404 |
 | Vedere l'audit log | ✅ | ✅ | 404 |
+| Esportare entry e trasferimenti (CSV) | ✅ | ✅ | 404 |
+| Importare da CSV (Spesucce, cosucce, budget-buddy) | ✅ | 403 | 404 |
 
 Chi non è membro riceve **404** e non 403: per lui la board "non esiste", così non si rivela che l'id è valido.
 Lo stesso vale per elementi di un'altra board usati in una richiesta (account, categoria, tag, entry).
@@ -28,7 +30,7 @@ Lo stesso vale per elementi di un'altra board usati in una richiesta (account, c
 
 | Codice | Quando |
 |---|---|
-| 400 | validazione fallita (campi mancanti, trasferimento con origine = destinazione, importi ≤ 0 o con più di 6 decimali, valuta non ISO, ordinamento non ammesso, paginazione fuori range, obiettivo con quote incomplete o che non sommano a 100, categoria di entrata in un obiettivo, una sola data, ricorrenza con fine prima dell'inizio o modifica "da qui in poi" senza data, filtri dell'audit log sconosciuti) |
+| 400 | validazione fallita (campi mancanti, trasferimento con origine = destinazione, importi ≤ 0 o con più di 6 decimali, valuta non ISO, ordinamento non ammesso, paginazione fuori range, obiettivo con quote incomplete o che non sommano a 100, categoria di entrata in un obiettivo, una sola data, ricorrenza con fine prima dell'inizio o modifica "da qui in poi" senza data, filtri dell'audit log sconosciuti, file da importare con righe non valide: risposta con `errors`) |
 | 401 | utente non autenticato |
 | 403 | azione riservata all'owner |
 | 404 | board / elemento inesistente o non accessibile; token d'invito sconosciuto |
