@@ -11,6 +11,16 @@ Backend Quarkus di Spesucce.
 Richiede un PostgreSQL 18 raggiungibile (variabili `QUARKUS_DATASOURCE_*`) e la configurazione Cognito
 (`QUARKUS_OIDC_AUTH_SERVER_URL`, `QUARKUS_OIDC_CLIENT_ID`, `QUARKUS_OIDC_TOKEN_ISSUER`).
 
+### Variabili Cognito
+
+| Variabile | Uso |
+|---|---|
+| `QUARKUS_OIDC_AUTH_SERVER_URL`, `QUARKUS_OIDC_CLIENT_ID`, `QUARKUS_OIDC_TOKEN_ISSUER` | validazione access token |
+| `COGNITO_DOMAIN` | dominio Hosted UI (token exchange e logout) |
+| `COGNITO_CLIENT_ID` | client id dell'app client |
+| `COGNITO_REDIRECT_URI` | redirect URI del frontend (default `http://localhost:5173/callback`) |
+| `COGNITO_LOGOUT_URI` | pagina dopo il logout (default `http://localhost:5173/`) |
+
 ## Test
 
 ```shell

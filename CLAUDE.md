@@ -15,6 +15,15 @@ Backend di Spesucce (spese personali e condivise). Frontend: `vitalegi/spesucce-
 - **Nuove librerie o estensioni: chiedere prima** di aggiungerle al `pom.xml`.
 - Branch principale: `main`.
 
+## Autenticazione
+- Token Cognito validati da `quarkus-oidc` (application-type `service`).
+- `/auth/callback`, `/auth/refresh`, `/auth/logout`, `/auth/me` in `auth/resource/AuthResource`; refresh token in cookie
+  httpOnly `refresh_token` (path `/api/auth`).
+- Il `sub` dell'utente corrente si legge da `CurrentUser`, mai direttamente dal principal.
+- **Login simulato (solo sandbox di Claude):** `./mvnw quarkus:dev -Dquarkus.profile=dev,sandbox`, poi header
+  `X-Sandbox-User: <sub>`. E' governato dalla proprieta' di build `spesucce.auth.sandbox.enabled`: nelle build normali
+  il bean non esiste. In locale si usa un'utenza reale su Cognito.
+
 ## Test
 - `./mvnw test` avvia Postgres 18.6 con Dev Services (serve Docker).
 - Nei test l'autenticazione si simula con `@TestSecurity` / `@OidcSecurity`; il tenant OIDC e' disattivato nel profilo `test`.
