@@ -1,26 +1,17 @@
 package it.vitalegi.spesucce.auth;
 
 import io.quarkus.test.junit.QuarkusTest;
-import io.quarkus.test.junit.QuarkusTestProfile;
 import io.quarkus.test.junit.TestProfile;
 import io.restassured.response.Response;
+import it.vitalegi.spesucce.support.SandboxProfile;
 import org.junit.jupiter.api.Test;
-
-import java.util.Map;
 
 import static io.restassured.RestAssured.given;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @QuarkusTest
-@TestProfile(SandboxLoginTest.SandboxEnabled.class)
+@TestProfile(SandboxProfile.class)
 class SandboxLoginTest {
-
-    public static class SandboxEnabled implements QuarkusTestProfile {
-        @Override
-        public Map<String, String> getConfigOverrides() {
-            return Map.of("spesucce.auth.sandbox.enabled", "true");
-        }
-    }
 
     @Test
     void given_sandboxEnabledAndUserHeader_when_me_then_returnsSimulatedSub() {

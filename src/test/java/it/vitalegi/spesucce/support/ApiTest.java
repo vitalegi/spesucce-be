@@ -1,0 +1,31 @@
+package it.vitalegi.spesucce.support;
+
+import io.restassured.http.ContentType;
+import io.restassured.specification.RequestSpecification;
+import jakarta.inject.Inject;
+import org.junit.jupiter.api.BeforeEach;
+
+import static io.restassured.RestAssured.given;
+
+/**
+ * Base per i test delle API: database pulito prima di ogni test e richieste per utente simulato.
+ * Le sottoclassi vanno annotate con {@code @QuarkusTest @TestProfile(SandboxProfile.class)}.
+ */
+public abstract class ApiTest {
+
+    @Inject
+    protected TestDatabase database;
+
+    @BeforeEach
+    void cleanDatabase() {
+        database.clean();
+    }
+
+    protected RequestSpecification as(String user) {
+        return given().header("X-Sandbox-User", user).contentType(ContentType.JSON);
+    }
+
+    protected RequestSpecification anonymous() {
+        return given().contentType(ContentType.JSON);
+    }
+}

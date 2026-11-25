@@ -28,4 +28,20 @@ public class CurrentUser {
         }
         return Optional.ofNullable(principal.getName());
     }
+
+    /** Nome utente leggibile: claim {@code username} di Cognito se presente, altrimenti il nome del principal. */
+    public Optional<String> username() {
+        if (identity.isAnonymous()) {
+            return Optional.empty();
+        }
+        Principal principal = identity.getPrincipal();
+        if (principal instanceof JsonWebToken jwt) {
+            String username = jwt.getClaim("username");
+            if (username == null) {
+                username = jwt.getClaim("cognito:username");
+            }
+            return Optional.ofNullable(username);
+        }
+        return Optional.ofNullable(principal.getName());
+    }
 }

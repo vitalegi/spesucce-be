@@ -25,6 +25,7 @@ class DatabaseMigrationTest {
         // then
         assertThat(all).isNotEmpty();
         assertThat(pending).isEmpty();
-        assertThat(flyway.info().current().getVersion().getVersion()).isEqualTo("0.0.1");
+        MigrationInfo latest = all[all.length - 1];
+        assertThat(flyway.info().current().getVersion()).isEqualTo(latest.getVersion());
     }
 }
