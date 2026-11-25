@@ -2,6 +2,8 @@
 
 Backend di Spesucce (spese personali e condivise). Frontend: `vitalegi/spesucce-fe`.
 
+Documentazione: [`docs/`](docs/README.md) (modello dati, flussi attesi, controllo accessi).
+
 ## Stack
 - Quarkus 3.40, Java 21, Maven wrapper (`./mvnw`)
 - PostgreSQL 18, Flyway (`src/main/resources/db/migration`, versioni `V<x.y.z>__descrizione.sql`)
@@ -13,6 +15,7 @@ Backend di Spesucce (spese personali e condivise). Frontend: `vitalegi/spesucce-
 - Nomi dei test `given_X_when_Y_then_Z`, corpo diviso nei blocchi `// given`, `// when`, `// then`.
 - Asserzioni con AssertJ.
 - **Nuove librerie o estensioni: chiedere prima** di aggiungerle al `pom.xml`.
+- **Ogni funzionalita' va documentata** in `docs/` (modello dati, flussi, controllo accessi) nello stesso commit.
 - Branch principale: `main`.
 
 ## Autenticazione

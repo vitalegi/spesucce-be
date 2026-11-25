@@ -1,0 +1,30 @@
+# Controllo accessi ed errori
+
+L'utente è identificato dal `sub` del token Cognito (o, solo nella sandbox, dall'header `X-Sandbox-User`): vedi
+`CurrentUser` e `UserService`. I permessi sulle board sono verificati da `BoardAccess`.
+
+## Regole
+
+| Azione | Owner | Member | Non membro |
+|---|---|---|---|
+| Vedere board, membri, anagrafiche, movimenti | ✅ | ✅ | 404 |
+| Modificare / cancellare la board | ✅ | 403 | 404 |
+| Creare inviti, rimuovere membri | ✅ | 403 | 404 |
+| Gestire account, categorie, tag | ✅ | 403 | 404 |
+| Scegliere il proprio account preferito | ✅ | ✅ | 404 |
+| Inserire, modificare, cancellare movimenti (su **tutti** gli account) | ✅ | ✅ | 404 |
+| Operazioni in blocco sui movimenti | ✅ | ✅ | 404 |
+
+Chi non è membro riceve **404** e non 403: per lui la board "non esiste", così non si rivela che l'id è valido.
+Lo stesso vale per elementi di un'altra board usati in una richiesta (account, categoria, tag, entry).
+
+## Codici di errore
+
+| Codice | Quando |
+|---|---|
+| 400 | validazione fallita (campi mancanti, importi ≤ 0 o con più di 2 decimali, valuta non ISO, ordinamento non ammesso, paginazione fuori range) |
+| 401 | utente non autenticato |
+| 403 | azione riservata all'owner |
+| 404 | board / elemento inesistente o non accessibile; token d'invito sconosciuto |
+| 409 | nome duplicato; cancellazione di account o categoria con movimenti; rimozione dell'owner |
+| 410 | invito scaduto o già usato |

@@ -1,0 +1,106 @@
+# Flussi attesi
+
+## Autenticazione (Cognito Hosted UI + PKCE)
+
+```mermaid
+sequenceDiagram
+    participant FE as Frontend
+    participant C as Cognito Hosted UI
+    participant BE as Backend
+    FE->>FE: genera code_verifier, salva in sessionStorage
+    FE->>C: redirect /oauth2/authorize (code_challenge S256)
+    C-->>FE: redirect /callback?code=...
+    FE->>BE: POST /auth/callback {code, codeVerifier}
+    BE->>C: POST /oauth2/token (authorization_code)
+    C-->>BE: access, id, refresh token
+    BE-->>FE: {access_token, id_token} + cookie httpOnly refresh_token (path /api/auth)
+    FE->>BE: API con Authorization: Bearer access_token
+    Note over FE,BE: su 401 il FE chiama POST /auth/refresh (cookie) e ritenta una volta
+    FE->>BE: GET /auth/logout
+    BE-->>FE: 303 verso il logout Cognito, cookie scaduto
+```
+
+- Il backend valida gli access token con `quarkus-oidc` (application type `service`).
+- `/auth/refresh` usa il cookie `refresh_token` (httpOnly, Secure, SameSite=Strict): il frontend non vede mai il
+  refresh token.
+- **Login simulato (solo sandbox di Claude)**: con il profilo `sandbox` l'header `X-Sandbox-User` identifica l'utente
+  senza verifiche. Il bean esiste solo se la build è fatta con `spesucce.auth.sandbox.enabled=true`.
+
+## Primo accesso
+
+Alla prima richiesta autenticata che ha bisogno dell'utente (`UserService.current()`), si cerca `app_user` per `sub`;
+se manca viene creato (`INSERT ... ON CONFLICT DO NOTHING`, sicuro con richieste concorrenti). Il risultato è
+memorizzato per la durata della richiesta. `GET /users/me` restituisce l'utente.
+
+## Ciclo di vita della board
+
+1. `POST /boards {name, currency}`: crea la board e l'utente ne diventa **owner** (stessa transazione).
+2. `GET /boards`: board non cancellate di cui l'utente è membro, con il suo ruolo.
+3. `PUT /boards/{id}` (owner): nome e valuta.
+4. `DELETE /boards/{id}` (owner): **cancellazione logica**; la board sparisce per tutti.
+5. All'avvio dell'applicazione le board cancellate da più di 30 giorni vengono eliminate con tutti i dati.
+
+## Inviti e membri
+
+```mermaid
+sequenceDiagram
+    participant O as Owner
+    participant BE as Backend
+    participant U as Invitato
+    O->>BE: POST /boards/{id}/invites
+    BE-->>O: {token, expiresAt = +7 giorni}
+    O-->>U: condivide il link /invite/{token}
+    U->>BE: POST /invites/{token}/accept
+    alt token sconosciuto o board cancellata
+        BE-->>U: 404
+    else gia' membro
+        BE-->>U: 200 board (invito NON consumato)
+    else scaduto o gia' usato
+        BE-->>U: 410
+    else valido
+        BE->>BE: aggiunge MEMBER, marca l'invito come usato (lock FOR UPDATE)
+        BE-->>U: 200 board
+    end
+```
+
+- `GET /boards/{id}/members`: elenco con ruolo.
+- `DELETE /boards/{id}/members/{userId}` (owner): l'owner non è rimovibile (409); account e movimenti restano.
+
+## Anagrafiche
+
+- **Account** (`/boards/{id}/accounts`, gestione owner): saldo iniziale opzionale (default 0); nome univoco.
+  Cancellazione rifiutata (409) se l'account ha movimenti.
+- **Account preferito** (`GET/PUT /boards/{id}/favourite-account`, ogni membro per sé): `accountId: null` lo azzera.
+- **Categorie** (`/boards/{id}/categories`, gestione owner): tipo `INCOME`/`EXPENSE` fissato alla creazione, `PUT`
+  rinomina soltanto. Cancellazione rifiutata (409) se ha entry.
+- **Tag** (`/boards/{id}/tags`, gestione owner): cancellarlo lo toglie dalle entry.
+
+## Movimenti (entry)
+
+### Inserimento e modifica
+`POST /boards/{id}/entries` e `PUT .../{entryId}` (ogni membro, su qualunque account):
+1. verifica che l'utente sia membro;
+2. verifica che account, categoria e tag appartengano alla board (altrimenti 404);
+3. salva l'entry (autore in `created_by`/`updated_by`) e **sostituisce** l'insieme dei tag;
+4. restituisce l'entry con `categoryType`, tag e nomi degli autori.
+
+### Ricerca
+`GET /boards/{id}/entries` con parametri opzionali:
+
+| Parametro | Effetto |
+|---|---|
+| `search` | sottostringa della descrizione, senza distinguere maiuscole (`%` e `_` trattati come testo) |
+| `tagIds` (ripetibile) | entry con **almeno uno** dei tag |
+| `accountId`, `categoryId` | filtro esatto |
+| `from`, `to` | intervallo di date incluso |
+| `sort` | `date` (default, decrescente), `amount`, `description`, `tag` (primo tag in ordine alfabetico, entry senza tag in fondo) |
+| `dir` | `asc` / `desc` |
+| `page`, `size` | paginazione, `size` 1–200 (default 50) |
+
+Risposta: `{items, total, page, size}`. L'ordinamento arriva nell'SQL solo da una whitelist (`EntrySort`).
+
+### Operazioni in blocco
+- `POST /boards/{id}/entries/bulk-delete {entryIds}`
+- `POST /boards/{id}/entries/bulk-update {entryIds, accountId?, categoryId?}` (almeno uno dei due)
+
+Sono **atomiche**: se anche una sola entry non appartiene alla board non cambia nulla (404). Da 1 a 500 entry.

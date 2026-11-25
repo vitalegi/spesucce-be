@@ -1,0 +1,110 @@
+# Modello dati
+
+Schema PostgreSQL 18 gestito da Flyway (`src/main/resources/db/migration`). Accesso con MyBatis (mapper ad
+annotazioni, `map-underscore-to-camel-case`). Tutte le chiavi primarie sono `BIGINT GENERATED ALWAYS AS IDENTITY`.
+
+## Diagramma
+
+```mermaid
+erDiagram
+    app_user ||--o{ board_member : "partecipa"
+    board ||--o{ board_member : "ha"
+    board ||--o{ board_invite : "ha"
+    board ||--o{ account : "contiene"
+    board ||--o{ category : "contiene"
+    board ||--o{ tag : "contiene"
+    board ||--o{ entry : "contiene"
+    app_user ||--o{ favourite_account : "sceglie"
+    account ||--o{ favourite_account : "e' preferito"
+    account ||--o{ entry : "usato da"
+    category ||--o{ entry : "classifica"
+    entry ||--o{ entry_tag : "ha"
+    tag ||--o{ entry_tag : "etichetta"
+```
+
+## Tabelle
+
+### `app_user`
+Utente applicativo, creato al primo accesso autenticato (vedi [flows.md](flows.md#primo-accesso)).
+
+| Colonna | Note |
+|---|---|
+| `sub` | identificativo Cognito (claim `sub`), univoco |
+| `username` | claim `username` / `cognito:username`, solo per visualizzazione |
+
+### `board`
+Contenitore di tutto il resto. Una board ha **una sola valuta** (`currency`, ISO 4217, 3 lettere maiuscole).
+
+| Colonna | Note |
+|---|---|
+| `deleted_at` | cancellazione logica: se valorizzata la board non è più visibile a nessuno |
+
+Le board cancellate da più di **30 giorni** vengono eliminate fisicamente (`BoardPurgeService`, all'avvio
+dell'applicazione); la cancellazione si propaga a tutti i figli con `ON DELETE CASCADE`.
+
+### `board_member`
+Partecipazione di un utente a una board, PK `(board_id, user_id)`. `role` è `OWNER` o `MEMBER`. Il creatore della
+board è l'owner; l'owner non può essere rimosso.
+
+### `board_invite`
+Link d'invito **monouso** con `token` casuale (32 byte, base64url) valido **7 giorni** (`expires_at`). Quando viene
+accettato si valorizzano `accepted_by` e `accepted_at`.
+
+### `account`
+Account della board, definito a mano. Può rappresentare:
+- un **conto** (Intesa, contanti, Directa…) nelle board personali, per sapere quale conto è stato usato;
+- una **persona** nelle board condivise, per sapere chi ha speso.
+
+L'account **non è legato a un utente**; un partecipante può avere più account. Ha un `initial_balance`
+(`NUMERIC(19,2)`, default 0). Il nome è univoco nella board senza distinzione di maiuscole
+(`account_board_name_uq` su `lower(name)`).
+
+### `favourite_account`
+Account preferito di un utente in una board, PK `(board_id, user_id)`: serve a precompilare l'inserimento dei
+movimenti. Si azzera se l'account viene eliminato.
+
+### `category`
+Categoria di tipo `INCOME` (entrata) o `EXPENSE` (uscita). Il nome è univoco per board **e tipo** (case-insensitive),
+quindi "Regali" può esistere sia come entrata sia come uscita. **Il tipo non si modifica** dopo la creazione: cambierebbe
+il significato di tutte le entry esistenti.
+
+### `tag`
+Etichette libere della board (max 50 caratteri), nome univoco case-insensitive.
+
+### `entry` e `entry_tag`
+Movimento categorizzato (entrata o uscita).
+
+| Colonna | Note |
+|---|---|
+| `entry_date` | data del movimento (`DATE`, senza orario) |
+| `amount` | `NUMERIC(19,2)`, **sempre > 0**: il segno dipende dal tipo della categoria |
+| `account_id`, `category_id` | devono appartenere alla stessa board (verificato nel service) |
+| `description` | opzionale, max 500 caratteri, oggetto della ricerca testuale |
+| `created_by` / `updated_by` | autore della creazione e dell'ultima modifica (base per l'audit log) |
+
+`entry_tag` collega le entry ai tag (N:N). Eliminare un tag lo toglie dalle entry (`ON DELETE CASCADE`).
+
+## Vincoli di cancellazione
+
+| Elemento | Regola | Implementazione |
+|---|---|---|
+| Board | logica, poi definitiva dopo 30 giorni | `deleted_at` + `BoardPurgeService` |
+| Account con movimenti | non cancellabile (409), niente archiviazione | controllo nel service + FK `entry.account_id` |
+| Categoria con entry | non cancellabile (409): le entry vanno prima spostate o cancellate | controllo nel service + FK |
+| Tag | cancellabile, sparisce dalle entry | `ON DELETE CASCADE` su `entry_tag` |
+| Membro | rimovibile (non l'owner); account ed entry restano | `board_member` |
+
+## Convenzioni
+
+- **Importi**: `BigDecimal` in Java, `NUMERIC(19,2)` nel DB, massimo due decimali (validazione `@Digits`).
+- **Segno**: le entry hanno importo positivo; entrata/uscita si legge da `category.type`.
+- **Unicità**: indici univoci su `lower(name)`; una violazione (SQLSTATE 23505) diventa **409** tramite
+  `UniqueViolationMapper`.
+- **Righe DB**: classi Lombok `@Data` (mappate da MyBatis); richieste e risposte API sono `record` o le stesse classi.
+
+## Evoluzioni previste
+
+- `transfer` (BE-11): trasferimenti tra account in tabella separata, senza categoria. **Modello B**: contano nelle
+  uscite nette per account e quindi negli obiettivi; non entrano nelle statistiche per categoria né nel totale board.
+- Obiettivi di spesa in percentuale per intervallo temporale (BE-13), ricorrenze (BE-15), cashflow (BE-16),
+  audit log (BE-17).

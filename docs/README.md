@@ -1,0 +1,9 @@
+# Documentazione spesucce-be
+
+| Documento | Contenuto |
+|---|---|
+| [data-model.md](data-model.md) | Modello dati: tabelle, relazioni, vincoli, convenzioni |
+| [flows.md](flows.md) | Flussi attesi: autenticazione, board, inviti, anagrafiche, movimenti |
+| [access-control.md](access-control.md) | Chi può fare cosa, codici di errore |
+
+Regola: ogni funzionalità nuova o modificata aggiorna questi documenti nello stesso commit.
