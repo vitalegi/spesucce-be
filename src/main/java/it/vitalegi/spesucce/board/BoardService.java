@@ -1,0 +1,50 @@
+package it.vitalegi.spesucce.board;
+
+import it.vitalegi.spesucce.user.UserService;
+import jakarta.enterprise.context.RequestScoped;
+import jakarta.inject.Inject;
+import jakarta.transaction.Transactional;
+
+import java.util.List;
+
+@RequestScoped
+public class BoardService {
+
+    @Inject
+    BoardMapper mapper;
+
+    @Inject
+    BoardAccess access;
+
+    @Inject
+    UserService userService;
+
+    @Transactional
+    public BoardView create(BoardRequest request) {
+        long userId = userService.currentId();
+        long boardId = mapper.insert(request.name().trim(), request.currency());
+        mapper.insertMember(boardId, userId, BoardRole.OWNER);
+        return mapper.findForUser(boardId, userId);
+    }
+
+    public List<BoardView> list() {
+        return mapper.findByUser(userService.currentId());
+    }
+
+    public BoardView get(long boardId) {
+        return access.requireMember(boardId);
+    }
+
+    @Transactional
+    public BoardView update(long boardId, BoardRequest request) {
+        access.requireOwner(boardId);
+        mapper.update(boardId, request.name().trim(), request.currency());
+        return access.requireMember(boardId);
+    }
+
+    @Transactional
+    public void delete(long boardId) {
+        access.requireOwner(boardId);
+        mapper.softDelete(boardId);
+    }
+}

@@ -20,10 +20,25 @@ public class TestDatabase {
 
         @Update("TRUNCATE ${tables} RESTART IDENTITY CASCADE")
         void truncate(@Param("tables") String tables);
+
+        @Update("${sql}")
+        int execute(@Param("sql") String sql);
+
+        @Select("${sql}")
+        Long queryLong(@Param("sql") String sql);
     }
 
     @Inject
     CleanupMapper mapper;
+
+    /** Esegue SQL arbitrario: solo per preparare scenari nei test. */
+    public int execute(String sql) {
+        return mapper.execute(sql);
+    }
+
+    public Long queryLong(String sql) {
+        return mapper.queryLong(sql);
+    }
 
     public void clean() {
         List<String> tables = mapper.tables();

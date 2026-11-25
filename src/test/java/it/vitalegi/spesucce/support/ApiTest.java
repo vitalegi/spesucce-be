@@ -25,6 +25,14 @@ public abstract class ApiTest {
         return given().header("X-Sandbox-User", user).contentType(ContentType.JSON);
     }
 
+    /** Crea una board come {@code owner} e ne restituisce l'id. */
+    protected long createBoard(String owner, String name) {
+        return as(owner).body(java.util.Map.of("name", name, "currency", "EUR"))
+                .when().post("/boards")
+                .then().statusCode(201)
+                .extract().jsonPath().getLong("id");
+    }
+
     protected RequestSpecification anonymous() {
         return given().contentType(ContentType.JSON);
     }
