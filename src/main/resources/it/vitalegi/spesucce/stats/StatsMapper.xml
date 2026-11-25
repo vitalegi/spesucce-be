@@ -10,12 +10,20 @@
     <sql id="balance">
         a.initial_balance
         + COALESCE((SELECT SUM(CASE WHEN c.type = 'INCOME' THEN e.amount ELSE -e.amount END)
-                    FROM entry e JOIN category c ON c.id = e.category_id
+                    FROM (<include refid="it.vitalegi.spesucce.recurrence.RecurrenceMapper.allEntries"><property name="until" value="${balanceDate}"/></include>) e
+                    JOIN category c ON c.id = e.category_id
                     WHERE e.account_id = a.id AND e.entry_date &lt;= ${balanceDate}), 0)
         + COALESCE((SELECT SUM(t.amount) FROM transfer t
                     WHERE t.to_account_id = a.id AND t.transfer_date &lt;= ${balanceDate}), 0)
         - COALESCE((SELECT SUM(t.amount) FROM transfer t
                     WHERE t.from_account_id = a.id AND t.transfer_date &lt;= ${balanceDate}), 0)
+    </sql>
+
+    <!-- Entry reali e occorrenze fino a "to" (senza "to": fino a oggi) -->
+    <sql id="entries">
+        (<include refid="it.vitalegi.spesucce.recurrence.RecurrenceMapper.allEntries">
+            <property name="until" value="COALESCE(#{to}::date, current_date)"/>
+        </include>) e
     </sql>
 
     <sql id="entryRange">
@@ -34,8 +42,8 @@
                CASE WHEN c.type = 'INCOME' THEN e.amount ELSE 0 END AS income,
                CASE WHEN c.type = 'EXPENSE' THEN e.amount ELSE 0 END AS expense,
                0 AS tin, 0 AS tout
-        FROM entry e JOIN category c ON c.id = e.category_id
-        WHERE e.board_id = #{boardId} <include refid="entryRange"/>
+        FROM <include refid="entries"/> JOIN category c ON c.id = e.category_id
+        WHERE TRUE <include refid="entryRange"/>
         UNION ALL
         SELECT ${transferPeriod}, t.from_account_id, 0, 0, 0, t.amount FROM transfer t
         WHERE t.board_id = #{boardId} <include refid="transferRange"/>
@@ -64,8 +72,8 @@
 
     <select id="totalsByCategory" resultType="it.vitalegi.spesucce.stats.CategoryTotal">
         SELECT c.id AS category_id, c.type AS category_type, SUM(e.amount) AS total
-        FROM entry e JOIN category c ON c.id = e.category_id
-        WHERE e.board_id = #{boardId} <include refid="entryRange"/>
+        FROM <include refid="entries"/> JOIN category c ON c.id = e.category_id
+        WHERE TRUE <include refid="entryRange"/>
         GROUP BY c.id, c.type
         ORDER BY c.type, c.id
     </select>
@@ -88,7 +96,7 @@
                COALESCE(SUM(CASE WHEN c.type = 'INCOME' THEN e.amount END), 0) AS income,
                COALESCE(SUM(CASE WHEN c.type = 'EXPENSE' THEN e.amount END), 0) AS expense
         FROM periods
-        LEFT JOIN entry e ON e.board_id = #{boardId} AND date_trunc(#{unit}, e.entry_date)::date = periods.p
+        LEFT JOIN <include refid="entries"/> ON date_trunc(#{unit}, e.entry_date)::date = periods.p
              AND e.entry_date &gt;= #{from} AND e.entry_date &lt;= #{to}
         LEFT JOIN category c ON c.id = e.category_id
         GROUP BY periods.p
@@ -99,8 +107,8 @@
         SELECT date_trunc(#{unit}, e.entry_date)::date AS period_start, c.id AS category_id, c.type AS category_type,
                CASE WHEN c.type = 'INCOME' THEN SUM(e.amount) ELSE 0 END AS income,
                CASE WHEN c.type = 'EXPENSE' THEN SUM(e.amount) ELSE 0 END AS expense
-        FROM entry e JOIN category c ON c.id = e.category_id
-        WHERE e.board_id = #{boardId} AND e.entry_date &gt;= #{from} AND e.entry_date &lt;= #{to}
+        FROM <include refid="entries"/> JOIN category c ON c.id = e.category_id
+        WHERE e.entry_date &gt;= #{from} AND e.entry_date &lt;= #{to}
         GROUP BY 1, c.id, c.type
         ORDER BY 1, c.type, c.id
     </select>

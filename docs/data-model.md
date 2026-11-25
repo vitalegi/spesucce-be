@@ -26,6 +26,8 @@ erDiagram
     category |o--o{ goal : "ambito"
     goal ||--o{ goal_share : "ripartisce"
     account ||--o{ goal_share : "quota"
+    board ||--o{ recurrence : "contiene"
+    recurrence ||--o{ recurrence_tag : "ha"
 ```
 
 ## Tabelle
@@ -116,13 +118,23 @@ eliminare un account (possibile solo senza movimenti) elimina le sue quote.
 **Precedenza** per una data e una categoria: obiettivo della categoria con intervallo > default della categoria >
 globale con intervallo > default globale.
 
+### `recurrence` e `recurrence_tag`
+Serie ricorrente di entry (BE-15): stessi campi di una entry (account, categoria, importo > 0, descrizione, tag in
+`recurrence_tag`, autori) più `frequency` (`WEEKLY` / `MONTHLY`), `start_date` e `end_date` opzionale
+(`end_date >= start_date`).
+
+Le **occorrenze non sono salvate**: si calcolano al volo nelle query (frammenti `occurrences` / `allEntries` di
+`RecurrenceMapper.xml`). Settimanali: ogni 7 giorni da `start_date`; mensili: `start_date` + n mesi, con il giorno
+ridotto alla lunghezza del mese (31/01 → 28/02 → 31/03 → 30/04). Non esiste una tabella di eccezioni: le modifiche
+"da qui in poi" chiudono la serie e ne creano una nuova (vedi [flows.md](flows.md#ricorrenze)).
+
 ## Vincoli di cancellazione
 
 | Elemento | Regola | Implementazione |
 |---|---|---|
 | Board | logica, poi definitiva dopo 30 giorni | `deleted_at` + `BoardPurgeService` |
-| Account con movimenti (entry o trasferimenti) | non cancellabile (409) | controllo nel service + FK `entry.account_id`, `transfer.*_account_id` |
-| Categoria con entry | non cancellabile (409): le entry vanno prima spostate o cancellate | controllo nel service + FK |
+| Account con movimenti (entry, trasferimenti o ricorrenze) | non cancellabile (409) | controllo nel service + FK `entry.account_id`, `transfer.*_account_id`, `recurrence.account_id` |
+| Categoria con entry o ricorrenze | non cancellabile (409): vanno prima spostate o cancellate | controllo nel service + FK |
 | Tag | cancellabile, sparisce dalle entry | `ON DELETE CASCADE` su `entry_tag` |
 | Obiettivo | cancellabile; sparisce con la sua categoria | `ON DELETE CASCADE` su `goal.category_id` e `goal_share` |
 | Membro | rimovibile (non l'owner); account ed entry restano | `board_member` |
@@ -139,5 +151,5 @@ globale con intervallo > default globale.
 ## Evoluzioni previste
 
 - Archiviazione di account e categorie (BE-20), colore e icona (BE-21), nome visualizzato (BE-22).
-- Ricorrenze (BE-15), cashflow (BE-16),
+- Cashflow (BE-16),
   audit log (BE-17).

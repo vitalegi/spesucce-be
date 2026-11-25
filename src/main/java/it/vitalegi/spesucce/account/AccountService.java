@@ -6,6 +6,7 @@ import jakarta.enterprise.context.RequestScoped;
 import jakarta.inject.Inject;
 import jakarta.transaction.Transactional;
 import it.vitalegi.spesucce.entry.EntryMapper;
+import it.vitalegi.spesucce.recurrence.RecurrenceMapper;
 import it.vitalegi.spesucce.transfer.TransferMapper;
 import jakarta.ws.rs.ClientErrorException;
 import jakarta.ws.rs.NotFoundException;
@@ -27,6 +28,9 @@ public class AccountService {
 
     @Inject
     TransferMapper transferMapper;
+
+    @Inject
+    RecurrenceMapper recurrenceMapper;
 
     @Inject
     UserService userService;
@@ -55,7 +59,8 @@ public class AccountService {
     public void delete(long boardId, long accountId) {
         access.requireOwner(boardId);
         requireAccount(boardId, accountId);
-        if (entryMapper.existsForAccount(accountId) || transferMapper.existsForAccount(accountId)) {
+        if (entryMapper.existsForAccount(accountId) || transferMapper.existsForAccount(accountId)
+                || recurrenceMapper.existsForAccount(accountId)) {
             throw new ClientErrorException("Account con movimenti: non cancellabile", Response.Status.CONFLICT);
         }
         mapper.delete(boardId, accountId);

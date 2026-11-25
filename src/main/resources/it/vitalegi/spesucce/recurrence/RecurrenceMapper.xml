@@ -1,0 +1,117 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="it.vitalegi.spesucce.recurrence.RecurrenceMapper">
+
+    <!--
+      Occorrenze delle ricorrenze della board #{boardId} fino alla data ${until} inclusa (espressione SQL interna:
+      un parametro con cast a date o una colonna, mai input concatenato). Mensili: start_date + n mesi, con il giorno
+      ridotto alla lunghezza del mese (31/01 -> 28/02 -> 31/03). Stesse colonne di "realEntries".
+    -->
+    <sql id="occurrences">
+        SELECT NULL::bigint AS id, r.id AS recurrence_id, r.board_id,
+               (r.start_date + n * CASE r.frequency WHEN 'WEEKLY' THEN interval '1 week'
+                                                     ELSE interval '1 month' END)::date AS entry_date,
+               r.account_id, r.category_id, r.amount, r.description,
+               r.created_by, r.created_at, r.updated_by, r.updated_at
+        FROM recurrence r
+        CROSS JOIN LATERAL (SELECT LEAST(r.end_date, ${until}) AS bound) b
+        CROSS JOIN LATERAL generate_series(0, CASE r.frequency
+            WHEN 'WEEKLY' THEN (b.bound - r.start_date) / 7
+            ELSE ((date_part('year', b.bound) - date_part('year', r.start_date)) * 12
+                  + date_part('month', b.bound) - date_part('month', r.start_date))::int END) AS n
+        WHERE r.board_id = #{boardId}
+          AND (r.start_date + n * CASE r.frequency WHEN 'WEEKLY' THEN interval '1 week'
+                                                    ELSE interval '1 month' END)::date &lt;= b.bound
+    </sql>
+
+    <sql id="realEntries">
+        SELECT e.id, NULL::bigint AS recurrence_id, e.board_id, e.entry_date, e.account_id, e.category_id, e.amount,
+               e.description, e.created_by, e.created_at, e.updated_by, e.updated_at
+        FROM entry e WHERE e.board_id = #{boardId}
+    </sql>
+
+    <!-- Entry reali piu' occorrenze fino a ${until}: la sorgente dei movimenti categorizzati per ricerca e statistiche -->
+    <sql id="allEntries">
+        <include refid="it.vitalegi.spesucce.recurrence.RecurrenceMapper.realEntries"/>
+        UNION ALL
+        <include refid="it.vitalegi.spesucce.recurrence.RecurrenceMapper.occurrences">
+            <property name="until" value="${until}"/>
+        </include>
+    </sql>
+
+    <sql id="columns">
+        r.id, r.board_id, r.frequency, r.start_date, r.end_date, r.account_id, r.category_id,
+        c.type AS category_type, r.amount, r.description, cu.username AS created_by, r.created_at,
+        uu.username AS updated_by, r.updated_at
+        FROM recurrence r
+        JOIN category c ON c.id = r.category_id
+        JOIN app_user cu ON cu.id = r.created_by
+        JOIN app_user uu ON uu.id = r.updated_by
+    </sql>
+
+    <select id="findByBoard" resultType="it.vitalegi.spesucce.recurrence.Recurrence">
+        SELECT <include refid="columns"/>
+        WHERE r.board_id = #{boardId}
+        ORDER BY r.start_date DESC, r.id DESC
+    </select>
+
+    <select id="find" resultType="it.vitalegi.spesucce.recurrence.Recurrence">
+        SELECT <include refid="columns"/>
+        WHERE r.board_id = #{boardId} AND r.id = #{recurrenceId}
+    </select>
+
+    <select id="occurrences" resultType="it.vitalegi.spesucce.entry.Entry">
+        SELECT <include refid="it.vitalegi.spesucce.entry.EntryMapper.select"/>
+        FROM (<include refid="occurrences"><property name="until" value="#{to}::date"/></include>) e
+        <include refid="it.vitalegi.spesucce.entry.EntryMapper.joins"/>
+        WHERE e.entry_date &gt;= #{from}
+        ORDER BY e.entry_date, e.recurrence_id
+    </select>
+
+    <select id="insert" resultType="long">
+        INSERT INTO recurrence (board_id, frequency, start_date, end_date, account_id, category_id, amount,
+                                description, created_by, updated_by)
+        VALUES (#{boardId}, #{frequency}, #{startDate}, #{endDate}, #{accountId}, #{categoryId}, #{amount},
+                #{description}, #{userId}, #{userId})
+        RETURNING id
+    </select>
+
+    <update id="update">
+        UPDATE recurrence SET frequency = #{frequency}, start_date = #{startDate}, end_date = #{endDate},
+          account_id = #{accountId}, category_id = #{categoryId}, amount = #{amount}, description = #{description},
+          updated_by = #{userId}, updated_at = now()
+        WHERE board_id = #{boardId} AND id = #{recurrenceId}
+    </update>
+
+    <update id="updateEndDate">
+        UPDATE recurrence SET end_date = #{endDate}, updated_by = #{userId}, updated_at = now()
+        WHERE board_id = #{boardId} AND id = #{recurrenceId}
+    </update>
+
+    <delete id="delete">
+        DELETE FROM recurrence WHERE board_id = #{boardId} AND id = #{recurrenceId}
+    </delete>
+
+    <select id="findTags" resultType="it.vitalegi.spesucce.recurrence.RecurrenceTag">
+        SELECT recurrence_id, tag_id FROM recurrence_tag WHERE recurrence_id IN
+        <foreach item="id" collection="recurrenceIds" open="(" separator="," close=")">#{id}</foreach>
+        ORDER BY recurrence_id, tag_id
+    </select>
+
+    <delete id="deleteTags">
+        DELETE FROM recurrence_tag WHERE recurrence_id = #{recurrenceId}
+    </delete>
+
+    <insert id="insertTags">
+        INSERT INTO recurrence_tag (recurrence_id, tag_id) VALUES
+        <foreach item="t" collection="tagIds" separator=",">(#{recurrenceId}, #{t})</foreach>
+    </insert>
+
+    <select id="existsForAccount" resultType="boolean">
+        SELECT EXISTS (SELECT 1 FROM recurrence WHERE account_id = #{accountId})
+    </select>
+
+    <select id="existsForCategory" resultType="boolean">
+        SELECT EXISTS (SELECT 1 FROM recurrence WHERE category_id = #{categoryId})
+    </select>
+</mapper>

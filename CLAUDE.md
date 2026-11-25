@@ -42,7 +42,7 @@ Documentazione: [`docs/`](docs/README.md) (modello dati, flussi attesi, controll
 | Board | `POST/GET /boards`, `GET/PUT/DELETE /boards/{id}` (delete logica, purge dopo 30 gg all'avvio) | membri; modifica/cancella owner |
 | Inviti | `POST /boards/{id}/invites` (monouso, 7 gg), `POST /invites/{token}/accept` (404/410) | owner / autenticato |
 | Membri | `GET /boards/{id}/members`, `DELETE /boards/{id}/members/{userId}` | membri / owner |
-| Account | `GET/POST /boards/{id}/accounts`, `PUT/DELETE .../{accountId}` (409 se ha entry o trasferimenti) | membri / owner |
+| Account | `GET/POST /boards/{id}/accounts`, `PUT/DELETE .../{accountId}` (409 se ha entry, trasferimenti o ricorrenze) | membri / owner |
 | Preferito | `GET/PUT /boards/{id}/favourite-account` (`{accountId}`, null = nessuno) | membri |
 | Categorie | `GET/POST /boards/{id}/categories`, `PUT` (solo nome) `/DELETE` (409 se ha entry) | membri / owner |
 | Tag | `GET/POST /boards/{id}/tags`, `PUT/DELETE .../{tagId}` | membri / owner |
@@ -50,6 +50,7 @@ Documentazione: [`docs/`](docs/README.md) (modello dati, flussi attesi, controll
 | Trasferimenti | `GET /boards/{id}/transfers` (accountId, from, to, page, size), `POST`, `GET/PUT/DELETE .../{transferId}` | membri |
 | Statistiche | `GET /boards/{id}/balances?date`, `GET .../stats/summary?from&to`, `.../stats/trend?from&to&granularity&groupBy`, `.../stats/balance-trend?from&to&granularity` | membri |
 | Obiettivi | `GET/POST /boards/{id}/goals`, `GET/PUT/DELETE .../{goalId}`, `GET .../goals/applicable?date&categoryId` (204 se nessuno), `GET .../goals/status?from&to` (periodo + cumulato) | membri / owner |
+| Ricorrenze | `GET/POST /boards/{id}/recurrences`, `GET/PUT/DELETE .../{recurrenceId}` (`?scope=ALL\|FUTURE&from`), `GET .../recurrences/occurrences?from&to`; le occorrenze compaiono in entry, saldi, statistiche e obiettivi | membri |
 | Bulk | `POST /boards/{id}/entries/bulk-delete` `{entryIds}`, `bulk-update` `{entryIds, accountId?, categoryId?}` (atomiche) | membri |
 
 Convenzioni: chi non e' membro riceve 404; un member su azioni da owner 403; duplicati 409; importi `NUMERIC(19,6)`

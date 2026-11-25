@@ -9,9 +9,11 @@ import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
+/** Entry reale, oppure occorrenza calcolata di una ricorrenza ({@code id} null, {@code recurrenceId} valorizzato). */
 @Data
 public class Entry {
     private Long id;
+    private Long recurrenceId;
     private Long boardId;
     private LocalDate date;
     private Long accountId;

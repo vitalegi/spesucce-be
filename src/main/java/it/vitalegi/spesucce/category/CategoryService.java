@@ -5,6 +5,7 @@ import jakarta.enterprise.context.RequestScoped;
 import jakarta.inject.Inject;
 import jakarta.transaction.Transactional;
 import it.vitalegi.spesucce.entry.EntryMapper;
+import it.vitalegi.spesucce.recurrence.RecurrenceMapper;
 import jakarta.ws.rs.ClientErrorException;
 import jakarta.ws.rs.NotFoundException;
 import jakarta.ws.rs.core.Response;
@@ -22,6 +23,9 @@ public class CategoryService {
 
     @Inject
     EntryMapper entryMapper;
+
+    @Inject
+    RecurrenceMapper recurrenceMapper;
 
     public List<Category> list(long boardId) {
         access.requireMember(boardId);
@@ -47,7 +51,7 @@ public class CategoryService {
     public void delete(long boardId, long categoryId) {
         access.requireOwner(boardId);
         requireCategory(boardId, categoryId);
-        if (entryMapper.existsForCategory(categoryId)) {
+        if (entryMapper.existsForCategory(categoryId) || recurrenceMapper.existsForCategory(categoryId)) {
             throw new ClientErrorException("Categoria con entry: spostare o cancellare prima le entry", Response.Status.CONFLICT);
         }
         mapper.delete(boardId, categoryId);

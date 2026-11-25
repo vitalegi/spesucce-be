@@ -3,6 +3,7 @@ package it.vitalegi.spesucce.entry;
 import it.vitalegi.spesucce.account.AccountService;
 import it.vitalegi.spesucce.board.BoardAccess;
 import it.vitalegi.spesucce.category.CategoryService;
+import it.vitalegi.spesucce.recurrence.RecurrenceTags;
 import it.vitalegi.spesucce.tag.TagService;
 import it.vitalegi.spesucce.user.UserService;
 import jakarta.enterprise.context.RequestScoped;
@@ -14,6 +15,7 @@ import jakarta.ws.rs.NotFoundException;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.stream.Collectors;
 
 @RequestScoped
@@ -39,6 +41,9 @@ public class EntryService {
 
     @Inject
     TagService tagService;
+
+    @Inject
+    RecurrenceTags recurrenceTags;
 
     public EntryPage search(long boardId, String search, Long accountId, Long categoryId, LocalDate from, LocalDate to,
                             List<Long> tagIds, String sort, String dir, Integer page, Integer size) {
@@ -140,13 +145,13 @@ public class EntryService {
     }
 
     private List<Entry> withTags(List<Entry> entries) {
-        if (entries.isEmpty()) {
-            return entries;
-        }
-        Map<Long, List<Long>> tagsByEntry = mapper.findTags(entries.stream().map(Entry::getId).toList()).stream()
+        List<Long> entryIds = entries.stream().map(Entry::getId).filter(Objects::nonNull).toList();
+        Map<Long, List<Long>> tagsByEntry = entryIds.isEmpty() ? Map.of() : mapper.findTags(entryIds).stream()
                 .collect(Collectors.groupingBy(EntryTag::getEntryId,
                         Collectors.mapping(EntryTag::getTagId, Collectors.toList())));
-        entries.forEach(e -> e.setTagIds(tagsByEntry.getOrDefault(e.getId(), List.of())));
+        entries.stream().filter(e -> e.getId() != null)
+                .forEach(e -> e.setTagIds(tagsByEntry.getOrDefault(e.getId(), List.of())));
+        recurrenceTags.fill(entries.stream().filter(e -> e.getId() == null).toList());
         return entries;
     }
 

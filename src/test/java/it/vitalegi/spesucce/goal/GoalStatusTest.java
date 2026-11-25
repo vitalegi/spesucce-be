@@ -186,4 +186,26 @@ class GoalStatusTest extends ApiTest {
         // then
         assertThat(response.statusCode()).isEqualTo(404);
     }
+
+    @Test
+    void given_monthlyRecurrence_when_status_then_occurrencesCountLikeEntries() {
+        // given
+        givenGoals();
+        Map<String, Object> body = new HashMap<>();
+        body.put("frequency", "MONTHLY");
+        body.put("startDate", "2026-03-01");
+        body.put("endDate", "2026-04-30");
+        body.put("accountId", giorgio);
+        body.put("categoryId", spesa);
+        body.put("amount", "100");
+        as("alice").body(body).when().post("/boards/{id}/recurrences", boardId).then().statusCode(201);
+
+        // when
+        Response response = as("bob").queryParam("from", "2026-03-01").queryParam("to", "2026-04-30")
+                .when().get("/boards/{id}/goals/status", boardId);
+
+        // then: due occorrenze da 100 con il default globale 50/50
+        assertThat(value(response, "accounts", giorgio, "spent")).isEqualByComparingTo("200");
+        assertThat(value(response, "accounts", giorgio, "expected")).isEqualByComparingTo("100");
+    }
 }

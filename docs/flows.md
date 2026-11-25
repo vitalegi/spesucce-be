@@ -116,9 +116,31 @@ Sono **atomiche**: se anche una sola entry non appartiene alla board non cambia 
 
 Un account con trasferimenti non è cancellabile (409), come per le entry.
 
+## Ricorrenze
+
+`/boards/{id}/recurrences` (ogni membro, come le entry): `{frequency: WEEKLY|MONTHLY, startDate, endDate?, accountId,
+categoryId, amount, description?, tagIds?}`; riferimenti di altre board 404, `endDate < startDate` 400.
+
+- `GET` (elenco, più recenti prima), `GET/POST`, `PUT .../{recurrenceId}`, `DELETE .../{recurrenceId}`.
+- **Modifica stile Google Calendar** con `?scope=ALL|FUTURE&from=<data occorrenza>`:
+  - `ALL` (default): cambia tutta la serie, comprese le occorrenze passate;
+  - `FUTURE`: la serie attuale finisce il giorno prima di `from` e ne nasce una nuova con i dati della richiesta che
+    parte da `from` (lo `startDate` della richiesta viene ignorato); la risposta è la **nuova** serie. Se `from` coincide
+    con l'inizio della serie equivale ad `ALL`. `from` mancante → 400.
+- **Cancellazione**: `ALL` elimina la serie; `FUTURE&from` la fa finire il giorno prima di `from`.
+- `GET /boards/{id}/recurrences/occurrences?from&to` (obbligatori, al massimo ~10 anni): occorrenze di tutte le serie
+  nell'intervallo, con la forma di una entry (`id` null, `recurrenceId`, data, account, categoria, importo, tag).
+
+**Le occorrenze contano come entry** ovunque si leggono i movimenti categorizzati, senza job né righe salvate:
+- `GET /entries`: compaiono con `id` null e `recurrenceId`, fino a `to` (senza `to` fino a oggi: le occorrenze future
+  non si vedono); filtri, ricerca e ordinamenti valgono anche per loro (i tag sono quelli della serie). Le operazioni
+  in blocco e `GET/PUT/DELETE /entries/{id}` riguardano solo le entry reali;
+- saldi, statistiche (senza `to`: fino a oggi) e stato degli obiettivi.
+
 ## Saldi e statistiche
 
-Tutti gli endpoint sono per i membri della board. Convenzioni di calcolo:
+Tutti gli endpoint sono per i membri della board. "Entry" comprende anche le occorrenze delle ricorrenze fino alla
+data considerata. Convenzioni di calcolo:
 - **saldo di un account** a una data = saldo iniziale + entrate − uscite + trasferimenti in entrata − trasferimenti
   in uscita, considerando i movimenti fino a quella data inclusa;
 - **totali della board e per categoria**: solo entry (i trasferimenti non sono spese né entrate);

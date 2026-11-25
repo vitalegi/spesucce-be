@@ -34,8 +34,11 @@
                     <property name="dateExpr" value="e.entry_date"/>
                 </include>
                 <include refid="applicableOrder"/>) AS goal_id
-        FROM entry e JOIN category c ON c.id = e.category_id
-        WHERE e.board_id = #{boardId} AND c.type = 'EXPENSE'
+        FROM (<include refid="it.vitalegi.spesucce.recurrence.RecurrenceMapper.allEntries">
+            <property name="until" value="COALESCE(#{to}::date, current_date)"/>
+        </include>) e
+        JOIN category c ON c.id = e.category_id
+        WHERE c.type = 'EXPENSE'
         <include refid="range"><property name="dateColumn" value="e.entry_date"/></include>
     </sql>
 

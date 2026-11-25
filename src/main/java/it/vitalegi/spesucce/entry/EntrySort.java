@@ -6,10 +6,11 @@ import java.util.Locale;
 
 /** Ordinamenti ammessi: solo questi frammenti SQL possono finire nella clausola ORDER BY. */
 public enum EntrySort {
-    DATE("e.entry_date %1$s, e.id %1$s"),
+    DATE("e.entry_date %1$s, e.id %1$s, e.recurrence_id %1$s"),
     AMOUNT("e.amount %1$s, e.entry_date DESC, e.id DESC"),
     DESCRIPTION("lower(e.description) %1$s NULLS LAST, e.entry_date DESC, e.id DESC"),
-    TAG("(SELECT min(lower(t.name)) FROM entry_tag et JOIN tag t ON t.id = et.tag_id WHERE et.entry_id = e.id) "
+    TAG("(SELECT min(lower(t.name)) FROM tag t WHERE t.id IN (SELECT tag_id FROM entry_tag WHERE entry_id = e.id "
+            + "UNION ALL SELECT tag_id FROM recurrence_tag WHERE recurrence_id = e.recurrence_id)) "
             + "%1$s NULLS LAST, e.entry_date DESC, e.id DESC");
 
     private final String template;
