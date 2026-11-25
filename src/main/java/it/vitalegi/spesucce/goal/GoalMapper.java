@@ -23,6 +23,12 @@ public interface GoalMapper {
     /** Quote per tutti gli account della board (0 per gli account senza quota). */
     List<GoalShare> findShares(@Param("boardId") long boardId, @Param("goalIds") Collection<Long> goalIds);
 
+    List<AccountGoalStatus> statusByAccount(@Param("boardId") long boardId, @Param("from") LocalDate from,
+                                            @Param("to") LocalDate to);
+
+    BigDecimal uncoveredExpense(@Param("boardId") long boardId, @Param("from") LocalDate from,
+                                @Param("to") LocalDate to);
+
     /** Blocca la board per serializzare i controlli di sovrapposizione. */
     void lockBoard(@Param("boardId") long boardId);
 

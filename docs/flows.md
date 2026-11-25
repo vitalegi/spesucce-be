@@ -158,3 +158,22 @@ Gestione owner, lettura per tutti i membri.
 - `GET /boards/{id}/goals/applicable?date&categoryId`: l'obiettivo che vale alla data per la categoria (senza
   `categoryId` solo i globali), secondo la precedenza categoria con intervallo > default di categoria > globale con
   intervallo > default globale. 204 se nessuno vale; `date` obbligatoria (400).
+
+### Stato degli obiettivi
+
+`GET /boards/{id}/goals/status?from&to` (membri; date opzionali, `from` > `to` → 400). Per ogni uscita del periodo si
+cerca l'obiettivo che vale alla sua data per la sua categoria (stessa precedenza di `applicable`):
+
+- **atteso** di un account = somma delle uscite coperte × la sua percentuale nell'obiettivo applicato;
+- **speso** di un account = uscite coperte pagate dall'account + trasferimenti in uscita − trasferimenti in entrata
+  (modello B: chi paga per un altro o pareggia un debito si avvicina al proprio obiettivo);
+- **differenza** = speso − atteso: positiva, "gli altri ti devono X"; negativa, "devi Y"; zero, "sei in pari". La
+  somma delle differenze di tutti gli account è zero.
+
+Le entrate non contano. Le uscite senza alcun obiettivo applicabile non entrano né nello speso né nell'atteso e sono
+riportate in `uncoveredExpense`.
+
+Risposta: `{from, to, uncoveredExpense, accounts: [{accountId, spent, expected, difference}], cumulative: [...]}`, dove
+`accounts` è il periodo richiesto e `cumulative` è il saldo **dall'inizio della board fino a `to`** (senza `to`, tutta la
+storia), come il riepilogo di cosucce. Importi arrotondati a 6 decimali; tutti gli account della board compaiono,
+anche a zero.

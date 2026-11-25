@@ -60,6 +60,16 @@ public class GoalService {
         return goal == null ? null : withShares(boardId, List.of(goal)).getFirst();
     }
 
+    /** Stato del periodo (date opzionali) e saldo cumulato dall'inizio della board fino a {@code to}. */
+    public GoalStatus status(long boardId, LocalDate from, LocalDate to) {
+        access.requireMember(boardId);
+        if (from != null && to != null && from.isAfter(to)) {
+            throw new BadRequestException("from successiva a to");
+        }
+        return new GoalStatus(from, to, mapper.uncoveredExpense(boardId, from, to),
+                mapper.statusByAccount(boardId, from, to), mapper.statusByAccount(boardId, null, to));
+    }
+
     @Transactional
     public Goal create(long boardId, GoalRequest request) {
         access.requireOwner(boardId);

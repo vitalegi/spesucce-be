@@ -20,6 +20,56 @@
         LIMIT 1
     </sql>
 
+    <sql id="range">
+        <if test="from != null">AND ${dateColumn} &gt;= #{from}</if>
+        <if test="to != null">AND ${dateColumn} &lt;= #{to}</if>
+    </sql>
+
+    <!-- Uscite del periodo con l'obiettivo che vale per ciascuna (goal_id null = nessun obiettivo) -->
+    <sql id="expensesWithGoal">
+        SELECT e.account_id, e.amount,
+               (SELECT g.id FROM goal g
+                WHERE <include refid="applicableWhere">
+                    <property name="categoryExpr" value="e.category_id"/>
+                    <property name="dateExpr" value="e.entry_date"/>
+                </include>
+                <include refid="applicableOrder"/>) AS goal_id
+        FROM entry e JOIN category c ON c.id = e.category_id
+        WHERE e.board_id = #{boardId} AND c.type = 'EXPENSE'
+        <include refid="range"><property name="dateColumn" value="e.entry_date"/></include>
+    </sql>
+
+    <select id="statusByAccount" resultType="it.vitalegi.spesucce.goal.AccountGoalStatus">
+        WITH ce AS (<include refid="expensesWithGoal"/>),
+        spent AS (
+            SELECT account_id AS acc, amount AS v FROM ce WHERE goal_id IS NOT NULL
+            UNION ALL
+            SELECT t.from_account_id, t.amount FROM transfer t WHERE t.board_id = #{boardId}
+            <include refid="range"><property name="dateColumn" value="t.transfer_date"/></include>
+            UNION ALL
+            SELECT t.to_account_id, -t.amount FROM transfer t WHERE t.board_id = #{boardId}
+            <include refid="range"><property name="dateColumn" value="t.transfer_date"/></include>
+        ),
+        expected AS (
+            SELECT s.account_id AS acc, ce.amount * s.percentage / 100 AS v
+            FROM ce JOIN goal_share s ON s.goal_id = ce.goal_id
+        ),
+        totals AS (
+            SELECT a.id, COALESCE((SELECT SUM(v) FROM spent WHERE acc = a.id), 0) AS spent,
+                   COALESCE((SELECT SUM(v) FROM expected WHERE acc = a.id), 0) AS expected
+            FROM account a WHERE a.board_id = #{boardId}
+        )
+        SELECT id AS account_id, ROUND(spent, 6) AS spent, ROUND(expected, 6) AS expected,
+               ROUND(spent - expected, 6) AS difference
+        FROM totals
+        ORDER BY id
+    </select>
+
+    <select id="uncoveredExpense" resultType="java.math.BigDecimal">
+        WITH ce AS (<include refid="expensesWithGoal"/>)
+        SELECT COALESCE(SUM(amount), 0) FROM ce WHERE goal_id IS NULL
+    </select>
+
     <select id="findByBoard" resultType="it.vitalegi.spesucce.goal.Goal">
         SELECT <include refid="columns"/>
         WHERE g.board_id = #{boardId}

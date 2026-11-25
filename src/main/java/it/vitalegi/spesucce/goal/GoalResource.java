@@ -41,6 +41,13 @@ public class GoalResource {
     }
 
     @GET
+    @Path("/status")
+    public GoalStatus status(@PathParam("boardId") long boardId, @QueryParam("from") LocalDate from,
+                             @QueryParam("to") LocalDate to) {
+        return service.status(boardId, from, to);
+    }
+
+    @GET
     @Path("/{goalId}")
     public Goal get(@PathParam("boardId") long boardId, @PathParam("goalId") long goalId) {
         return service.get(boardId, goalId);

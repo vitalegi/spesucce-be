@@ -12,7 +12,7 @@ L'utente è identificato dal `sub` del token Cognito (o, solo nella sandbox, dal
 | Creare inviti, rimuovere membri | ✅ | 403 | 404 |
 | Gestire account, categorie, tag | ✅ | 403 | 404 |
 | Gestire gli obiettivi | ✅ | 403 | 404 |
-| Vedere gli obiettivi | ✅ | ✅ | 404 |
+| Vedere gli obiettivi e il loro stato | ✅ | ✅ | 404 |
 | Scegliere il proprio account preferito | ✅ | ✅ | 404 |
 | Inserire, modificare, cancellare movimenti (su **tutti** gli account) | ✅ | ✅ | 404 |
 | Operazioni in blocco sui movimenti | ✅ | ✅ | 404 |
