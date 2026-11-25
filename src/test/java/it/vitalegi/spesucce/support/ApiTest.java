@@ -33,6 +33,13 @@ public abstract class ApiTest {
                 .extract().jsonPath().getLong("id");
     }
 
+    /** L'owner crea un invito e {@code user} lo accetta. */
+    protected void join(long boardId, String owner, String user) {
+        String token = as(owner).when().post("/boards/{id}/invites", boardId)
+                .then().statusCode(201).extract().jsonPath().getString("token");
+        as(user).when().post("/invites/{token}/accept", token).then().statusCode(200);
+    }
+
     protected RequestSpecification anonymous() {
         return given().contentType(ContentType.JSON);
     }
