@@ -21,7 +21,8 @@ Documentazione: [`docs/`](docs/README.md) (modello dati, flussi attesi, controll
 ## Regole di lavoro
 - **TDD**: prima il test che fallisce, poi il codice.
 - Nomi dei test `given_X_when_Y_then_Z`, corpo diviso nei blocchi `// given`, `// when`, `// then`.
-- Asserzioni con AssertJ.
+- Asserzioni con AssertJ. Ogni test ha **almeno un'asserzione** e verifica un comportamento del codice (risposte,
+  stato del DB, calcoli), mai solo i dati preparati dal test stesso.
 - **Nuove librerie o estensioni: chiedere prima** di aggiungerle al `pom.xml`.
 - **Ogni funzionalita' va documentata** in `docs/` (modello dati, flussi, controllo accessi) nello stesso commit.
 - Branch principale: `main`.
