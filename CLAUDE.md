@@ -2,6 +2,9 @@
 
 Backend di Spesucce (spese personali e condivise). Frontend: `vitalegi/spesucce-fe`.
 
+Contesto complessivo del progetto (decisioni, stato delle issue, indicazioni per le sessioni cloud):
+[`docs/CONTEXT.md`](docs/CONTEXT.md), identico nei due repository: aggiornarlo in entrambi.
+
 Documentazione: [`docs/`](docs/README.md) (modello dati, flussi attesi, controllo accessi).
 
 ## Stack

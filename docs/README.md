@@ -2,6 +2,7 @@
 
 | Documento | Contenuto |
 |---|---|
+| [CONTEXT.md](CONTEXT.md) | Contesto complessivo del progetto (entrambi i repository): decisioni, stato, convenzioni, indicazioni per le sessioni |
 | [data-model.md](data-model.md) | Modello dati: tabelle, relazioni, vincoli, convenzioni |
 | [flows.md](flows.md) | Flussi attesi: autenticazione, board, inviti, anagrafiche, movimenti |
 | [access-control.md](access-control.md) | Chi può fare cosa, codici di errore |
