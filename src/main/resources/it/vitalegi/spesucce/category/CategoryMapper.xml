@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="it.vitalegi.spesucce.category.CategoryMapper">
+
+    <select id="insert" resultType="long">
+        INSERT INTO category (board_id, name, type) VALUES (#{boardId}, #{name}, #{type}) RETURNING id
+    </select>
+
+    <select id="findByBoard" resultType="it.vitalegi.spesucce.category.Category">
+        SELECT * FROM category WHERE board_id = #{boardId} ORDER BY type, lower(name), id
+    </select>
+
+    <select id="find" resultType="it.vitalegi.spesucce.category.Category">
+        SELECT * FROM category WHERE id = #{categoryId} AND board_id = #{boardId}
+    </select>
+
+    <update id="rename">
+        UPDATE category SET name = #{name} WHERE id = #{categoryId} AND board_id = #{boardId}
+    </update>
+
+    <delete id="delete">
+        DELETE FROM category WHERE id = #{categoryId} AND board_id = #{boardId}
+    </delete>
+</mapper>

@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="it.vitalegi.spesucce.board.BoardMapper">
+
+    <select id="insert" resultType="long">
+        INSERT INTO board (name, currency) VALUES (#{name}, #{currency}) RETURNING id
+    </select>
+
+    <insert id="insertMember">
+        INSERT INTO board_member (board_id, user_id, role) VALUES (#{boardId}, #{userId}, #{role})
+    </insert>
+
+    <select id="findByUser" resultType="it.vitalegi.spesucce.board.BoardView">
+        SELECT b.id, b.name, b.currency, b.created_at, m.role
+        FROM board b JOIN board_member m ON m.board_id = b.id
+        WHERE m.user_id = #{userId} AND b.deleted_at IS NULL
+        ORDER BY lower(b.name), b.id
+    </select>
+
+    <select id="findForUser" resultType="it.vitalegi.spesucce.board.BoardView">
+        SELECT b.id, b.name, b.currency, b.created_at, m.role
+        FROM board b JOIN board_member m ON m.board_id = b.id
+        WHERE b.id = #{boardId} AND m.user_id = #{userId} AND b.deleted_at IS NULL
+    </select>
+
+    <update id="update">
+        UPDATE board SET name = #{name}, currency = #{currency} WHERE id = #{boardId} AND deleted_at IS NULL
+    </update>
+
+    <update id="softDelete">
+        UPDATE board SET deleted_at = now() WHERE id = #{boardId} AND deleted_at IS NULL
+    </update>
+
+    <delete id="purgeDeletedBefore">
+        DELETE FROM board WHERE deleted_at &lt; now() - make_interval(days =&gt; #{days})
+    </delete>
+</mapper>

@@ -7,7 +7,12 @@ Documentazione: [`docs/`](docs/README.md) (modello dati, flussi attesi, controll
 ## Stack
 - Quarkus 3.40, Java 21, Maven wrapper (`./mvnw`)
 - PostgreSQL 18, Flyway (`src/main/resources/db/migration`, versioni `V<x.y.z>__descrizione.sql`)
-- MyBatis (`quarkus-mybatis`), `map-underscore-to-camel-case` attivo
+- MyBatis (`quarkus-mybatis`), `map-underscore-to-camel-case` attivo. **SQL nei mapper XML**: l'interfaccia
+  `it/vitalegi/spesucce/<dominio>/XMapper.java` ha il suo `src/main/resources/it/vitalegi/spesucce/<dominio>/XMapper.xml`
+  (caricato da MyBatis per convenzione); niente SQL nelle annotazioni. Frammenti riusati con `<sql>`/`<include>`.
+- Parametri: sempre `#{...}` (bind JDBC). `${...}` solo per testo SQL interno: proprieta' di `<include>` o valori da
+  whitelist (es. `EntrySort`), mai input dell'utente.
+- Codice organizzato per dominio (`account`, `board`, `entry`, `stats`, ...): resource, service, mapper e DTO insieme.
 - OIDC (AWS Cognito) per validare gli access token; Hibernate Validator; Lombok
 
 ## Regole di lavoro

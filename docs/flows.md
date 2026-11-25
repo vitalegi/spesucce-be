@@ -135,5 +135,5 @@ Tutti gli endpoint sono per i membri della board. Convenzioni di calcolo:
 - Con `groupBy=NONE` tutti i periodi dell'intervallo compaiono, anche a zero (asse continuo per i grafici); con
   `CATEGORY`/`ACCOUNT` solo le combinazioni con movimenti.
 - Le settimane iniziano il lunedì. Al massimo 1000 periodi per richiesta (altrimenti 400); `from` > `to` → 400.
-- SQL in `StatsSql` (provider MyBatis): frammenti riusati, nessun valore dell'utente concatenato; l'unità di tempo
-  arriva solo dall'enum `Granularity`.
+- SQL in `stats/StatsMapper.xml`: frammenti riusati con `<sql>` / `<include>` e proprietà con nome; nessun valore
+  dell'utente concatenato, l'unità di tempo arriva solo dall'enum `Granularity`.

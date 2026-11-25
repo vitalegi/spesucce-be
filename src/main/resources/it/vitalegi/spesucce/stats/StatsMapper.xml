@@ -1,0 +1,130 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!--
+  Statistiche. Nessun valore dell'utente viene concatenato: le date sono parametri e l'unita' di tempo (#{unit})
+  proviene dall'enum Granularity.
+-->
+<mapper namespace="it.vitalegi.spesucce.stats.StatsMapper">
+
+    <!-- Saldo dell'account "a" alla data ${balanceDate} (espressione SQL interna, mai input dell'utente) -->
+    <sql id="balance">
+        a.initial_balance
+        + COALESCE((SELECT SUM(CASE WHEN c.type = 'INCOME' THEN e.amount ELSE -e.amount END)
+                    FROM entry e JOIN category c ON c.id = e.category_id
+                    WHERE e.account_id = a.id AND e.entry_date &lt;= ${balanceDate}), 0)
+        + COALESCE((SELECT SUM(t.amount) FROM transfer t
+                    WHERE t.to_account_id = a.id AND t.transfer_date &lt;= ${balanceDate}), 0)
+        - COALESCE((SELECT SUM(t.amount) FROM transfer t
+                    WHERE t.from_account_id = a.id AND t.transfer_date &lt;= ${balanceDate}), 0)
+    </sql>
+
+    <sql id="entryRange">
+        <if test="from != null">AND e.entry_date &gt;= #{from}</if>
+        <if test="to != null">AND e.entry_date &lt;= #{to}</if>
+    </sql>
+
+    <sql id="transferRange">
+        <if test="from != null">AND t.transfer_date &gt;= #{from}</if>
+        <if test="to != null">AND t.transfer_date &lt;= #{to}</if>
+    </sql>
+
+    <!-- Movimenti per account: entry e trasferimenti nelle due direzioni; il periodo e' nella colonna p -->
+    <sql id="movements">
+        SELECT ${entryPeriod} AS p, e.account_id AS acc,
+               CASE WHEN c.type = 'INCOME' THEN e.amount ELSE 0 END AS income,
+               CASE WHEN c.type = 'EXPENSE' THEN e.amount ELSE 0 END AS expense,
+               0 AS tin, 0 AS tout
+        FROM entry e JOIN category c ON c.id = e.category_id
+        WHERE e.board_id = #{boardId} <include refid="entryRange"/>
+        UNION ALL
+        SELECT ${transferPeriod}, t.from_account_id, 0, 0, 0, t.amount FROM transfer t
+        WHERE t.board_id = #{boardId} <include refid="transferRange"/>
+        UNION ALL
+        SELECT ${transferPeriod}, t.to_account_id, 0, 0, t.amount, 0 FROM transfer t
+        WHERE t.board_id = #{boardId} <include refid="transferRange"/>
+    </sql>
+
+    <sql id="accountTotals">
+        SUM(income) AS income, SUM(expense) AS expense, SUM(tin) AS transfers_in, SUM(tout) AS transfers_out,
+        SUM(expense) + SUM(tout) - SUM(tin) AS net_expense
+    </sql>
+
+    <sql id="periods">
+        generate_series(date_trunc(#{unit}, #{from}::date), date_trunc(#{unit}, #{to}::date),
+                        ('1 ' || #{unit})::interval)
+    </sql>
+
+    <select id="balances" resultType="it.vitalegi.spesucce.stats.AccountBalance">
+        SELECT #{date}::date AS date, a.id AS account_id,
+        <include refid="balance"><property name="balanceDate" value="#{date}::date"/></include> AS balance
+        FROM account a
+        WHERE a.board_id = #{boardId}
+        ORDER BY a.id
+    </select>
+
+    <select id="totalsByCategory" resultType="it.vitalegi.spesucce.stats.CategoryTotal">
+        SELECT c.id AS category_id, c.type AS category_type, SUM(e.amount) AS total
+        FROM entry e JOIN category c ON c.id = e.category_id
+        WHERE e.board_id = #{boardId} <include refid="entryRange"/>
+        GROUP BY c.id, c.type
+        ORDER BY c.type, c.id
+    </select>
+
+    <select id="totalsByAccount" resultType="it.vitalegi.spesucce.stats.AccountTotal">
+        SELECT acc AS account_id, <include refid="accountTotals"/>
+        FROM (
+            <include refid="movements">
+                <property name="entryPeriod" value="NULL"/>
+                <property name="transferPeriod" value="NULL"/>
+            </include>
+        ) m
+        GROUP BY acc
+        ORDER BY acc
+    </select>
+
+    <select id="trend" resultType="it.vitalegi.spesucce.stats.TrendPoint">
+        WITH periods AS (SELECT <include refid="periods"/>::date AS p)
+        SELECT periods.p AS period_start,
+               COALESCE(SUM(CASE WHEN c.type = 'INCOME' THEN e.amount END), 0) AS income,
+               COALESCE(SUM(CASE WHEN c.type = 'EXPENSE' THEN e.amount END), 0) AS expense
+        FROM periods
+        LEFT JOIN entry e ON e.board_id = #{boardId} AND date_trunc(#{unit}, e.entry_date)::date = periods.p
+             AND e.entry_date &gt;= #{from} AND e.entry_date &lt;= #{to}
+        LEFT JOIN category c ON c.id = e.category_id
+        GROUP BY periods.p
+        ORDER BY periods.p
+    </select>
+
+    <select id="trendByCategory" resultType="it.vitalegi.spesucce.stats.TrendPoint">
+        SELECT date_trunc(#{unit}, e.entry_date)::date AS period_start, c.id AS category_id, c.type AS category_type,
+               CASE WHEN c.type = 'INCOME' THEN SUM(e.amount) ELSE 0 END AS income,
+               CASE WHEN c.type = 'EXPENSE' THEN SUM(e.amount) ELSE 0 END AS expense
+        FROM entry e JOIN category c ON c.id = e.category_id
+        WHERE e.board_id = #{boardId} AND e.entry_date &gt;= #{from} AND e.entry_date &lt;= #{to}
+        GROUP BY 1, c.id, c.type
+        ORDER BY 1, c.type, c.id
+    </select>
+
+    <select id="trendByAccount" resultType="it.vitalegi.spesucce.stats.TrendPoint">
+        SELECT p AS period_start, acc AS account_id, <include refid="accountTotals"/>
+        FROM (
+            <include refid="movements">
+                <property name="entryPeriod" value="date_trunc(#{unit}, e.entry_date)::date"/>
+                <property name="transferPeriod" value="date_trunc(#{unit}, t.transfer_date)::date"/>
+            </include>
+        ) m
+        GROUP BY p, acc
+        ORDER BY p, acc
+    </select>
+
+    <select id="balanceTrend" resultType="it.vitalegi.spesucce.stats.AccountBalance">
+        WITH periods AS (
+          SELECT LEAST((p + ('1 ' || #{unit})::interval - interval '1 day')::date, #{to}::date) AS d
+          FROM <include refid="periods"/> AS p)
+        SELECT periods.d AS date, a.id AS account_id,
+        <include refid="balance"><property name="balanceDate" value="periods.d"/></include> AS balance
+        FROM periods CROSS JOIN account a
+        WHERE a.board_id = #{boardId}
+        ORDER BY periods.d, a.id
+    </select>
+</mapper>

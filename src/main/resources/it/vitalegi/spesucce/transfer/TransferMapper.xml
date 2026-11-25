@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="it.vitalegi.spesucce.transfer.TransferMapper">
+
+    <sql id="columns">
+        t.id, t.board_id, t.transfer_date AS date, t.from_account_id, t.to_account_id, t.amount, t.description,
+        cu.username AS created_by, t.created_at, uu.username AS updated_by, t.updated_at
+        FROM transfer t
+        JOIN app_user cu ON cu.id = t.created_by
+        JOIN app_user uu ON uu.id = t.updated_by
+    </sql>
+
+    <sql id="searchWhere">
+        WHERE t.board_id = #{boardId}
+        <if test="accountId != null">AND (t.from_account_id = #{accountId} OR t.to_account_id = #{accountId})</if>
+        <if test="from != null">AND t.transfer_date &gt;= #{from}</if>
+        <if test="to != null">AND t.transfer_date &lt;= #{to}</if>
+    </sql>
+
+    <select id="search" resultType="it.vitalegi.spesucce.transfer.Transfer">
+        SELECT <include refid="columns"/>
+        <include refid="searchWhere"/>
+        ORDER BY t.transfer_date DESC, t.id DESC
+        LIMIT #{limit} OFFSET #{offset}
+    </select>
+
+    <select id="count" resultType="long">
+        SELECT count(*) FROM transfer t
+        <include refid="searchWhere"/>
+    </select>
+
+    <select id="find" resultType="it.vitalegi.spesucce.transfer.Transfer">
+        SELECT <include refid="columns"/>
+        WHERE t.board_id = #{boardId} AND t.id = #{transferId}
+    </select>
+
+    <select id="insert" resultType="long">
+        INSERT INTO transfer (board_id, transfer_date, from_account_id, to_account_id, amount, description,
+                              created_by, updated_by)
+        VALUES (#{boardId}, #{date}, #{fromAccountId}, #{toAccountId}, #{amount}, #{description}, #{userId}, #{userId})
+        RETURNING id
+    </select>
+
+    <update id="update">
+        UPDATE transfer SET transfer_date = #{date}, from_account_id = #{fromAccountId},
+          to_account_id = #{toAccountId}, amount = #{amount}, description = #{description},
+          updated_by = #{userId}, updated_at = now()
+        WHERE board_id = #{boardId} AND id = #{transferId}
+    </update>
+
+    <delete id="delete">
+        DELETE FROM transfer WHERE board_id = #{boardId} AND id = #{transferId}
+    </delete>
+
+    <select id="existsForAccount" resultType="boolean">
+        SELECT EXISTS (SELECT 1 FROM transfer WHERE from_account_id = #{accountId} OR to_account_id = #{accountId})
+    </select>
+</mapper>

@@ -1,7 +1,7 @@
 # Modello dati
 
-Schema PostgreSQL 18 gestito da Flyway (`src/main/resources/db/migration`). Accesso con MyBatis (mapper ad
-annotazioni, `map-underscore-to-camel-case`). Tutte le chiavi primarie sono `BIGINT GENERATED ALWAYS AS IDENTITY`.
+Schema PostgreSQL 18 gestito da Flyway (`src/main/resources/db/migration`). Accesso con MyBatis: interfacce
+`*Mapper` in Java, SQL in file XML con lo stesso percorso sotto `src/main/resources` (`map-underscore-to-camel-case`). Tutte le chiavi primarie sono `BIGINT GENERATED ALWAYS AS IDENTITY`.
 
 ## Diagramma
 
