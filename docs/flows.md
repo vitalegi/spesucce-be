@@ -115,3 +115,25 @@ Sono **atomiche**: se anche una sola entry non appartiene alla board non cambia 
 - `DELETE .../{transferId}`.
 
 Un account con trasferimenti non è cancellabile (409), come per le entry.
+
+## Saldi e statistiche
+
+Tutti gli endpoint sono per i membri della board. Convenzioni di calcolo:
+- **saldo di un account** a una data = saldo iniziale + entrate − uscite + trasferimenti in entrata − trasferimenti
+  in uscita, considerando i movimenti fino a quella data inclusa;
+- **totali della board e per categoria**: solo entry (i trasferimenti non sono spese né entrate);
+- **per account**: entrate, uscite, trasferimenti in entrata/uscita e **uscite nette** = uscite + trasferimenti in
+  uscita − trasferimenti in entrata (modello B, base degli obiettivi).
+
+| Endpoint | Parametri | Risposta |
+|---|---|---|
+| `GET /boards/{id}/balances` | `date` (default oggi) | `[{date, accountId, balance}]` |
+| `GET /boards/{id}/stats/summary` | `from`, `to` opzionali (senza = tutta la storia) | `{income, expense, net, byCategory: [{categoryId, categoryType, total}], byAccount: [{accountId, income, expense, transfersIn, transfersOut, netExpense}]}` |
+| `GET /boards/{id}/stats/trend` | `from`, `to` obbligatori; `granularity` `DAY`/`WEEK`/`MONTH` (default)/`YEAR`; `groupBy` `NONE` (default)/`CATEGORY`/`ACCOUNT` | `[{periodStart, categoryId?, categoryType?, accountId?, income, expense, transfersIn?, transfersOut?, netExpense?}]` |
+| `GET /boards/{id}/stats/balance-trend` | `from`, `to`, `granularity` | `[{date, accountId, balance}]`: saldo a fine di ogni periodo (l'ultimo si ferma a `to`) |
+
+- Con `groupBy=NONE` tutti i periodi dell'intervallo compaiono, anche a zero (asse continuo per i grafici); con
+  `CATEGORY`/`ACCOUNT` solo le combinazioni con movimenti.
+- Le settimane iniziano il lunedì. Al massimo 1000 periodi per richiesta (altrimenti 400); `from` > `to` → 400.
+- SQL in `StatsSql` (provider MyBatis): frammenti riusati, nessun valore dell'utente concatenato; l'unità di tempo
+  arriva solo dall'enum `Granularity`.
