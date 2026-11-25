@@ -8,7 +8,7 @@ import java.math.BigDecimal;
 
 public record AccountRequest(
         @NotBlank @Size(max = 100) String name,
-        @Digits(integer = 17, fraction = 2) BigDecimal initialBalance) {
+        @Digits(integer = 13, fraction = 6) BigDecimal initialBalance) {
 
     public BigDecimal initialBalanceOrZero() {
         return initialBalance == null ? BigDecimal.ZERO : initialBalance;

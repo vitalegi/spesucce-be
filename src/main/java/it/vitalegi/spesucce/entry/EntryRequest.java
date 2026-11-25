@@ -14,7 +14,7 @@ public record EntryRequest(
         @NotNull LocalDate date,
         @NotNull Long accountId,
         @NotNull Long categoryId,
-        @NotNull @DecimalMin(value = "0", inclusive = false) @Digits(integer = 17, fraction = 2) BigDecimal amount,
+        @NotNull @DecimalMin(value = "0", inclusive = false) @Digits(integer = 13, fraction = 6) BigDecimal amount,
         @Size(max = 500) String description,
         List<Long> tagIds) {
 

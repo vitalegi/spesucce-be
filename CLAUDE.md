@@ -41,7 +41,7 @@ Documentazione: [`docs/`](docs/README.md) (modello dati, flussi attesi, controll
 | Entry | `GET /boards/{id}/entries` (search, tagIds, accountId, categoryId, from, to, sort=date/amount/description/tag, dir, page, size), `POST`, `GET/PUT/DELETE .../{entryId}` | membri |
 | Bulk | `POST /boards/{id}/entries/bulk-delete` `{entryIds}`, `bulk-update` `{entryIds, accountId?, categoryId?}` (atomiche) | membri |
 
-Convenzioni: chi non e' membro riceve 404; un member su azioni da owner 403; duplicati 409; importi `NUMERIC(19,2)`
+Convenzioni: chi non e' membro riceve 404; un member su azioni da owner 403; duplicati 409; importi `NUMERIC(19,6)`
 positivi (il segno dipende dal tipo di categoria).
 
 ## Test

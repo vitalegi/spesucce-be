@@ -92,9 +92,22 @@ class EntryResourceTest extends EntryFixture {
     }
 
     @Test
-    void given_moreThanTwoDecimals_when_createEntry_then_returns400() {
+    void given_sixDecimals_when_createEntry_then_precisionIsKept() {
         // given
-        Map<String, Object> body = entry("2026-11-20", intesa, spesa, "1.005", null, List.of());
+        Map<String, Object> body = entry("2026-11-20", intesa, spesa, "0.000001", null, List.of());
+
+        // when
+        Response response = as("alice").body(body).when().post("/boards/{id}/entries", boardId);
+
+        // then
+        assertThat(response.statusCode()).isEqualTo(201);
+        assertThat(new BigDecimal(response.jsonPath().getString("amount"))).isEqualByComparingTo("0.000001");
+    }
+
+    @Test
+    void given_moreThanSixDecimals_when_createEntry_then_returns400() {
+        // given
+        Map<String, Object> body = entry("2026-11-20", intesa, spesa, "1.0000001", null, List.of());
 
         // when
         Response response = as("alice").body(body).when().post("/boards/{id}/entries", boardId);

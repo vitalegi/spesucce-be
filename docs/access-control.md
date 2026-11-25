@@ -22,7 +22,7 @@ Lo stesso vale per elementi di un'altra board usati in una richiesta (account, c
 
 | Codice | Quando |
 |---|---|
-| 400 | validazione fallita (campi mancanti, importi ≤ 0 o con più di 2 decimali, valuta non ISO, ordinamento non ammesso, paginazione fuori range) |
+| 400 | validazione fallita (campi mancanti, importi ≤ 0 o con più di 6 decimali, valuta non ISO, ordinamento non ammesso, paginazione fuori range) |
 | 401 | utente non autenticato |
 | 403 | azione riservata all'owner |
 | 404 | board / elemento inesistente o non accessibile; token d'invito sconosciuto |

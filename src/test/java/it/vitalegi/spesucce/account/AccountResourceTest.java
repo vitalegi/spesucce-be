@@ -48,12 +48,26 @@ class AccountResourceTest extends ApiTest {
     }
 
     @Test
-    void given_moreThanTwoDecimals_when_createAccount_then_returns400() {
+    void given_sixDecimals_when_createAccount_then_precisionIsKept() {
         // given
         long boardId = createBoard("alice", "Casa");
 
         // when
-        Response response = as("alice").body(Map.of("name", "Intesa", "initialBalance", "10.123"))
+        Response response = as("alice").body(Map.of("name", "Directa", "initialBalance", "1234.123456"))
+                .when().post("/boards/{id}/accounts", boardId);
+
+        // then
+        assertThat(response.statusCode()).isEqualTo(201);
+        assertThat(new BigDecimal(response.jsonPath().getString("initialBalance"))).isEqualByComparingTo("1234.123456");
+    }
+
+    @Test
+    void given_moreThanSixDecimals_when_createAccount_then_returns400() {
+        // given
+        long boardId = createBoard("alice", "Casa");
+
+        // when
+        Response response = as("alice").body(Map.of("name", "Intesa", "initialBalance", "10.1234567"))
                 .when().post("/boards/{id}/accounts", boardId);
 
         // then

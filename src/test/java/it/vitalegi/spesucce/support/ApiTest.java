@@ -1,6 +1,9 @@
 package it.vitalegi.spesucce.support;
 
+import io.restassured.RestAssured;
+import io.restassured.config.JsonConfig;
 import io.restassured.http.ContentType;
+import io.restassured.path.json.config.JsonPathConfig;
 import io.restassured.specification.RequestSpecification;
 import jakarta.inject.Inject;
 import org.junit.jupiter.api.BeforeEach;
@@ -18,6 +21,9 @@ public abstract class ApiTest {
 
     @BeforeEach
     void cleanDatabase() {
+        // i numeri JSON si leggono come BigDecimal: con float/double gli importi a 6 decimali perderebbero precisione
+        RestAssured.config = RestAssured.config()
+                .jsonConfig(JsonConfig.jsonConfig().numberReturnType(JsonPathConfig.NumberReturnType.BIG_DECIMAL));
         database.clean();
     }
 

@@ -56,7 +56,7 @@ Account della board, definito a mano. Può rappresentare:
 - una **persona** nelle board condivise, per sapere chi ha speso.
 
 L'account **non è legato a un utente**; un partecipante può avere più account. Ha un `initial_balance`
-(`NUMERIC(19,2)`, default 0). Il nome è univoco nella board senza distinzione di maiuscole
+(`NUMERIC(19,6)`, default 0). Il nome è univoco nella board senza distinzione di maiuscole
 (`account_board_name_uq` su `lower(name)`).
 
 ### `favourite_account`
@@ -77,7 +77,7 @@ Movimento categorizzato (entrata o uscita).
 | Colonna | Note |
 |---|---|
 | `entry_date` | data del movimento (`DATE`, senza orario) |
-| `amount` | `NUMERIC(19,2)`, **sempre > 0**: il segno dipende dal tipo della categoria |
+| `amount` | `NUMERIC(19,6)`, **sempre > 0**: il segno dipende dal tipo della categoria |
 | `account_id`, `category_id` | devono appartenere alla stessa board (verificato nel service) |
 | `description` | opzionale, max 500 caratteri, oggetto della ricerca testuale |
 | `created_by` / `updated_by` | autore della creazione e dell'ultima modifica (base per l'audit log) |
@@ -96,7 +96,8 @@ Movimento categorizzato (entrata o uscita).
 
 ## Convenzioni
 
-- **Importi**: `BigDecimal` in Java, `NUMERIC(19,2)` nel DB, massimo due decimali (validazione `@Digits`).
+- **Importi**: `BigDecimal` in Java, `NUMERIC(19,6)` nel DB: fino a 13 cifre intere e **6 decimali** (validazione
+  `@Digits`), in vista della parte finanziaria. Il frontend mostra e inserisce 2 decimali.
 - **Segno**: le entry hanno importo positivo; entrata/uscita si legge da `category.type`.
 - **Unicità**: indici univoci su `lower(name)`; una violazione (SQLSTATE 23505) diventa **409** tramite
   `UniqueViolationMapper`.
