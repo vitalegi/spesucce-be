@@ -42,6 +42,18 @@ public class EntryResource {
         return service.search(boardId, search, accountId, categoryId, from, to, tagIds, sort, dir, page, size);
     }
 
+    @POST
+    @Path("/bulk-delete")
+    public BulkResult bulkDelete(@PathParam("boardId") long boardId, @Valid BulkDeleteRequest request) {
+        return service.bulkDelete(boardId, request);
+    }
+
+    @POST
+    @Path("/bulk-update")
+    public BulkResult bulkUpdate(@PathParam("boardId") long boardId, @Valid BulkUpdateRequest request) {
+        return service.bulkUpdate(boardId, request);
+    }
+
     @GET
     @Path("/{entryId}")
     public Entry get(@PathParam("boardId") long boardId, @PathParam("entryId") long entryId) {

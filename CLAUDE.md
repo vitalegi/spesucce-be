@@ -24,9 +24,28 @@ Backend di Spesucce (spese personali e condivise). Frontend: `vitalegi/spesucce-
   `X-Sandbox-User: <sub>`. E' governato dalla proprieta' di build `spesucce.auth.sandbox.enabled`: nelle build normali
   il bean non esiste. In locale si usa un'utenza reale su Cognito.
 
+## API (prefisso `/api` lato frontend, rimosso dal proxy)
+| Risorsa | Endpoint | Chi |
+|---|---|---|
+| Utente | `GET /users/me` (creato al primo accesso) | autenticato |
+| Board | `POST/GET /boards`, `GET/PUT/DELETE /boards/{id}` (delete logica, purge dopo 30 gg all'avvio) | membri; modifica/cancella owner |
+| Inviti | `POST /boards/{id}/invites` (monouso, 7 gg), `POST /invites/{token}/accept` (404/410) | owner / autenticato |
+| Membri | `GET /boards/{id}/members`, `DELETE /boards/{id}/members/{userId}` | membri / owner |
+| Account | `GET/POST /boards/{id}/accounts`, `PUT/DELETE .../{accountId}` (409 se ha movimenti) | membri / owner |
+| Preferito | `GET/PUT /boards/{id}/favourite-account` (`{accountId}`, null = nessuno) | membri |
+| Categorie | `GET/POST /boards/{id}/categories`, `PUT` (solo nome) `/DELETE` (409 se ha entry) | membri / owner |
+| Tag | `GET/POST /boards/{id}/tags`, `PUT/DELETE .../{tagId}` | membri / owner |
+| Entry | `GET /boards/{id}/entries` (search, tagIds, accountId, categoryId, from, to, sort=date/amount/description/tag, dir, page, size), `POST`, `GET/PUT/DELETE .../{entryId}` | membri |
+| Bulk | `POST /boards/{id}/entries/bulk-delete` `{entryIds}`, `bulk-update` `{entryIds, accountId?, categoryId?}` (atomiche) | membri |
+
+Convenzioni: chi non e' membro riceve 404; un member su azioni da owner 403; duplicati 409; importi `NUMERIC(19,2)`
+positivi (il segno dipende dal tipo di categoria).
+
 ## Test
 - `./mvnw test` avvia Postgres 18.6 con Dev Services (serve Docker).
 - Nei test l'autenticazione si simula con `@TestSecurity` / `@OidcSecurity`; il tenant OIDC e' disattivato nel profilo `test`.
+- Test delle API: estendere `support.ApiTest` con `@QuarkusTest @TestProfile(SandboxProfile.class)`; `as("utente")`
+  sceglie l'utente via `X-Sandbox-User`, il database viene pulito prima di ogni test.
 
 ## Deploy
 - La build avviene sul PC (`./mvnw package`), l'artefatto `target/quarkus-app/` viene copiato sul Raspberry

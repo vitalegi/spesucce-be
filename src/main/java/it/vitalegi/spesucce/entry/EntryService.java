@@ -87,6 +87,37 @@ public class EntryService {
         mapper.delete(boardId, entryId);
     }
 
+    /** Elimina tutte le entry indicate, oppure nessuna se anche una sola non appartiene alla board. */
+    @Transactional
+    public BulkResult bulkDelete(long boardId, BulkDeleteRequest request) {
+        access.requireMember(boardId);
+        List<Long> ids = request.entryIds().stream().distinct().toList();
+        requireAllInBoard(boardId, ids);
+        return new BulkResult(mapper.deleteAll(boardId, ids));
+    }
+
+    /** Cambia account e/o categoria di tutte le entry indicate, oppure di nessuna. */
+    @Transactional
+    public BulkResult bulkUpdate(long boardId, BulkUpdateRequest request) {
+        access.requireMember(boardId);
+        List<Long> ids = request.entryIds().stream().distinct().toList();
+        requireAllInBoard(boardId, ids);
+        if (request.accountId() != null) {
+            accountService.requireAccount(boardId, request.accountId());
+        }
+        if (request.categoryId() != null) {
+            categoryService.requireCategory(boardId, request.categoryId());
+        }
+        return new BulkResult(mapper.updateAll(boardId, ids, request.accountId(), request.categoryId(),
+                userService.currentId()));
+    }
+
+    private void requireAllInBoard(long boardId, List<Long> ids) {
+        if (mapper.countInBoard(boardId, ids) != ids.size()) {
+            throw new NotFoundException("Entry non trovata");
+        }
+    }
+
     private void validateReferences(long boardId, EntryRequest request) {
         accountService.requireAccount(boardId, request.accountId());
         categoryService.requireCategory(boardId, request.categoryId());

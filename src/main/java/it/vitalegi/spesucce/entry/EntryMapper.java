@@ -84,6 +84,24 @@ public interface EntryMapper {
             </script>""")
     void insertTags(@Param("entryId") long entryId, @Param("tagIds") Collection<Long> tagIds);
 
+    String IDS = "<foreach item=\"id\" collection=\"entryIds\" open=\"(\" separator=\",\" close=\")\">#{id}</foreach>";
+
+    @Select("<script>SELECT count(*) FROM entry WHERE board_id = #{boardId} AND id IN " + IDS + "</script>")
+    int countInBoard(@Param("boardId") long boardId, @Param("entryIds") Collection<Long> entryIds);
+
+    @Delete("<script>DELETE FROM entry WHERE board_id = #{boardId} AND id IN " + IDS + "</script>")
+    int deleteAll(@Param("boardId") long boardId, @Param("entryIds") Collection<Long> entryIds);
+
+    @Update("""
+            <script>
+            UPDATE entry SET updated_by = #{userId}, updated_at = now()
+            <if test="accountId != null">, account_id = #{accountId}</if>
+            <if test="categoryId != null">, category_id = #{categoryId}</if>
+            WHERE board_id = #{boardId} AND id IN""" + IDS + "</script>")
+    int updateAll(@Param("boardId") long boardId, @Param("entryIds") Collection<Long> entryIds,
+                  @Param("accountId") Long accountId, @Param("categoryId") Long categoryId,
+                  @Param("userId") long userId);
+
     @Select("SELECT EXISTS (SELECT 1 FROM entry WHERE account_id = #{accountId})")
     boolean existsForAccount(@Param("accountId") long accountId);
 
