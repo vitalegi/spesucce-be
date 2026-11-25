@@ -1,0 +1,4 @@
+# Il contesto di build contiene solo quarkus-app/ (vedi docker/Dockerfile)
+*
+!quarkus-app/
+!quarkus-app/**
