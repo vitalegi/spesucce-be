@@ -1,5 +1,8 @@
 package it.vitalegi.spesucce.recurrence;
 
+import it.vitalegi.spesucce.audit.AuditAction;
+import it.vitalegi.spesucce.audit.AuditEntityType;
+import it.vitalegi.spesucce.audit.AuditService;
 import it.vitalegi.spesucce.account.AccountService;
 import it.vitalegi.spesucce.board.BoardAccess;
 import it.vitalegi.spesucce.category.CategoryService;
@@ -44,6 +47,9 @@ public class RecurrenceService {
     @Inject
     TagService tagService;
 
+    @Inject
+    AuditService audit;
+
     public List<Recurrence> list(long boardId) {
         access.requireMember(boardId);
         return withTags(mapper.findByBoard(boardId));
@@ -73,7 +79,7 @@ public class RecurrenceService {
         access.requireMember(boardId);
         validateReferences(boardId, request);
         long id = insert(boardId, request, request.startDate());
-        return requireRecurrence(boardId, id);
+        return logged(boardId, id, AuditAction.CREATE);
     }
 
     /**
@@ -92,13 +98,14 @@ public class RecurrenceService {
                 throw new BadRequestException("endDate precedente all'occorrenza modificata");
             }
             mapper.updateEndDate(boardId, recurrenceId, from.minusDays(1), userService.currentId());
-            return requireRecurrence(boardId, insert(boardId, request, from));
+            logged(boardId, recurrenceId, AuditAction.UPDATE);
+            return logged(boardId, insert(boardId, request, from), AuditAction.CREATE);
         }
         mapper.update(boardId, recurrenceId, request.frequency(), request.startDate(), request.endDate(),
                 request.accountId(), request.categoryId(), request.amount(), request.trimmedDescription(),
                 userService.currentId());
         replaceTags(recurrenceId, request.tagIdsOrEmpty());
-        return requireRecurrence(boardId, recurrenceId);
+        return logged(boardId, recurrenceId, AuditAction.UPDATE);
     }
 
     /** {@code ALL}: elimina la serie. {@code FUTURE}: la serie finisce il giorno prima di {@code from}. */
@@ -109,10 +116,18 @@ public class RecurrenceService {
         if (splits(current, scope, from)) {
             if (current.getEndDate() == null || !current.getEndDate().isBefore(from)) {
                 mapper.updateEndDate(boardId, recurrenceId, from.minusDays(1), userService.currentId());
+                logged(boardId, recurrenceId, AuditAction.UPDATE);
             }
             return;
         }
         mapper.delete(boardId, recurrenceId);
+        audit.log(boardId, AuditEntityType.RECURRENCE, recurrenceId, AuditAction.DELETE, current);
+    }
+
+    private Recurrence logged(long boardId, long recurrenceId, AuditAction action) {
+        Recurrence recurrence = requireRecurrence(boardId, recurrenceId);
+        audit.log(boardId, AuditEntityType.RECURRENCE, recurrenceId, action, recurrence);
+        return recurrence;
     }
 
     private static boolean splits(Recurrence current, RecurrenceScope scope, LocalDate from) {

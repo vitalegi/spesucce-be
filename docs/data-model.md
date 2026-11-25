@@ -28,6 +28,8 @@ erDiagram
     account ||--o{ goal_share : "quota"
     board ||--o{ recurrence : "contiene"
     recurrence ||--o{ recurrence_tag : "ha"
+    board ||--o{ audit_log : "storico"
+    app_user ||--o{ audit_log : "autore"
 ```
 
 ## Tabelle
@@ -129,6 +131,22 @@ Le **occorrenze non sono salvate**: si calcolano al volo nelle query (frammenti 
 ridotto alla lunghezza del mese (31/01 → 28/02 → 31/03 → 30/04). Non esiste una tabella di eccezioni: le modifiche
 "da qui in poi" chiudono la serie e ne creano una nuova (vedi [flows.md](flows.md#ricorrenze)).
 
+### `audit_log`
+Storico delle modifiche di una board (BE-17), una riga per elemento creato, modificato o eliminato.
+
+| Colonna | Note |
+|---|---|
+| `user_id` | chi ha fatto la modifica |
+| `created_at` | istante della modifica (`clock_timestamp()`) |
+| `entity_type` | `BOARD`, `MEMBER`, `ACCOUNT`, `CATEGORY`, `TAG`, `ENTRY`, `TRANSFER`, `RECURRENCE`, `GOAL` |
+| `entity_id` | id dell'elemento (per `MEMBER` l'id dell'utente) |
+| `action` | `CREATE`, `UPDATE`, `DELETE` |
+| `data` | `JSONB`: l'elemento come lo restituiscono le API, **dopo** la modifica (o **prima** dell'eliminazione) |
+
+Le righe si scrivono nella stessa transazione della modifica (`AuditService.log`) e spariscono solo con la board.
+Le operazioni in blocco registrano una riga per entry; la modifica "da qui in poi" di una ricorrenza registra
+l'`UPDATE` della serie chiusa e il `CREATE` della nuova.
+
 ## Vincoli di cancellazione
 
 | Elemento | Regola | Implementazione |
@@ -152,4 +170,3 @@ ridotto alla lunghezza del mese (31/01 → 28/02 → 31/03 → 30/04). Non esist
 ## Evoluzioni previste
 
 - Archiviazione di account e categorie (BE-20), colore e icona (BE-21), nome visualizzato (BE-22).
-- Audit log (BE-17).

@@ -1,5 +1,8 @@
 package it.vitalegi.spesucce.transfer;
 
+import it.vitalegi.spesucce.audit.AuditAction;
+import it.vitalegi.spesucce.audit.AuditEntityType;
+import it.vitalegi.spesucce.audit.AuditService;
 import it.vitalegi.spesucce.account.AccountService;
 import it.vitalegi.spesucce.board.BoardAccess;
 import it.vitalegi.spesucce.user.UserService;
@@ -29,6 +32,9 @@ public class TransferService {
     @Inject
     AccountService accountService;
 
+    @Inject
+    AuditService audit;
+
     public TransferPage search(long boardId, Long accountId, LocalDate from, LocalDate to, Integer page, Integer size) {
         access.requireMember(boardId);
         int pageIndex = page == null ? 0 : page;
@@ -52,7 +58,9 @@ public class TransferService {
         validateAccounts(boardId, request);
         long id = mapper.insert(boardId, request.date(), request.fromAccountId(), request.toAccountId(),
                 request.amount(), request.trimmedDescription(), userService.currentId());
-        return requireTransfer(boardId, id);
+        Transfer transfer = requireTransfer(boardId, id);
+        audit.log(boardId, AuditEntityType.TRANSFER, id, AuditAction.CREATE, transfer);
+        return transfer;
     }
 
     @Transactional
@@ -62,14 +70,17 @@ public class TransferService {
         validateAccounts(boardId, request);
         mapper.update(boardId, transferId, request.date(), request.fromAccountId(), request.toAccountId(),
                 request.amount(), request.trimmedDescription(), userService.currentId());
-        return requireTransfer(boardId, transferId);
+        Transfer transfer = requireTransfer(boardId, transferId);
+        audit.log(boardId, AuditEntityType.TRANSFER, transferId, AuditAction.UPDATE, transfer);
+        return transfer;
     }
 
     @Transactional
     public void delete(long boardId, long transferId) {
         access.requireMember(boardId);
-        requireTransfer(boardId, transferId);
+        Transfer transfer = requireTransfer(boardId, transferId);
         mapper.delete(boardId, transferId);
+        audit.log(boardId, AuditEntityType.TRANSFER, transferId, AuditAction.DELETE, transfer);
     }
 
     private void validateAccounts(long boardId, TransferRequest request) {

@@ -52,6 +52,7 @@ Documentazione: [`docs/`](docs/README.md) (modello dati, flussi attesi, controll
 | Obiettivi | `GET/POST /boards/{id}/goals`, `GET/PUT/DELETE .../{goalId}`, `GET .../goals/applicable?date&categoryId` (204 se nessuno), `GET .../goals/status?from&to` (periodo + cumulato) | membri / owner |
 | Ricorrenze | `GET/POST /boards/{id}/recurrences`, `GET/PUT/DELETE .../{recurrenceId}` (`?scope=ALL\|FUTURE&from`), `GET .../recurrences/occurrences?from&to`; le occorrenze compaiono in entry, saldi, statistiche e obiettivi | membri |
 | Cashflow | `GET /boards/{id}/cashflow?from&to&groupBy=NONE\|CATEGORY` (entry con `cashflowMonths` spalmate su N mesi) | membri |
+| Audit log | `GET /boards/{id}/audit?entityType&entityId&action&page&size` (scritto da tutti i service, `AuditService.log`) | membri |
 | Bulk | `POST /boards/{id}/entries/bulk-delete` `{entryIds}`, `bulk-update` `{entryIds, accountId?, categoryId?}` (atomiche) | membri |
 
 Convenzioni: chi non e' membro riceve 404; un member su azioni da owner 403; duplicati 409; importi `NUMERIC(19,6)`

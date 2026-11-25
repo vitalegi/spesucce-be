@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="it.vitalegi.spesucce.audit.AuditMapper">
+
+    <sql id="where">
+        WHERE l.board_id = #{boardId}
+        <if test="entityType != null">AND l.entity_type = #{entityType}</if>
+        <if test="entityId != null">AND l.entity_id = #{entityId}</if>
+        <if test="action != null">AND l.action = #{action}</if>
+    </sql>
+
+    <insert id="insert">
+        INSERT INTO audit_log (board_id, user_id, entity_type, entity_id, action, data)
+        VALUES (#{boardId}, #{userId}, #{entityType}, #{entityId}, #{action}, #{data}::jsonb)
+    </insert>
+
+    <select id="search" resultType="it.vitalegi.spesucce.audit.AuditLog">
+        SELECT l.id, l.created_at, u.username AS user, l.entity_type, l.entity_id, l.action, l.data::text AS data
+        FROM audit_log l JOIN app_user u ON u.id = l.user_id
+        <include refid="where"/>
+        ORDER BY l.id DESC
+        LIMIT #{limit} OFFSET #{offset}
+    </select>
+
+    <select id="count" resultType="long">
+        SELECT count(*) FROM audit_log l
+        <include refid="where"/>
+    </select>
+</mapper>

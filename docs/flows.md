@@ -152,6 +152,16 @@ mensili da `amount / N` (6 decimali, l'ultima assorbe il resto) a partire dal me
 
 Le quote di entry precedenti a `from` che cadono nell'intervallo vengono contate.
 
+## Audit log
+
+Ogni scrittura su board (modifica/cancellazione), membri (ingresso con invito, rimozione), account, categorie, tag,
+entry (anche in blocco), trasferimenti, ricorrenze e obiettivi aggiunge una riga all'audit log, con l'autore e
+l'istantanea JSON dell'elemento.
+
+`GET /boards/{id}/audit?entityType&entityId&action&page&size` (tutti i membri): righe più recenti prima,
+`{items: [{id, createdAt, user, entityType, entityId, action, data}], total, page, size}`; `size` 1–200 (default 50),
+valori di `entityType`/`action` sconosciuti → 400. Con `entityType` + `entityId` si ottiene la storia di un elemento.
+
 ## Saldi e statistiche
 
 Tutti gli endpoint sono per i membri della board. "Entry" comprende anche le occorrenze delle ricorrenze fino alla

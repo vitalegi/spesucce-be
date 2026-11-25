@@ -1,5 +1,8 @@
 package it.vitalegi.spesucce.board;
 
+import it.vitalegi.spesucce.audit.AuditAction;
+import it.vitalegi.spesucce.audit.AuditEntityType;
+import it.vitalegi.spesucce.audit.AuditService;
 import it.vitalegi.spesucce.user.UserService;
 import jakarta.enterprise.context.RequestScoped;
 import jakarta.inject.Inject;
@@ -33,6 +36,9 @@ public class MemberService {
     @Inject
     UserService userService;
 
+    @Inject
+    AuditService audit;
+
     @Transactional
     public InviteDto createInvite(long boardId) {
         access.requireOwner(boardId);
@@ -60,6 +66,9 @@ public class MemberService {
         }
         boardMapper.insertMember(invite.getBoardId(), userId, BoardRole.MEMBER);
         mapper.markAccepted(invite.getId(), userId);
+        audit.log(invite.getBoardId(), AuditEntityType.MEMBER, userId, AuditAction.CREATE,
+                java.util.Map.of("userId", userId, "username", String.valueOf(userService.current().getUsername()),
+                        "role", BoardRole.MEMBER));
         return boardMapper.findForUser(invite.getBoardId(), userId);
     }
 
@@ -80,6 +89,8 @@ public class MemberService {
             throw new ClientErrorException("L'owner non puo' essere rimosso", Response.Status.CONFLICT);
         }
         mapper.delete(boardId, userId);
+        audit.log(boardId, AuditEntityType.MEMBER, userId, AuditAction.DELETE,
+                java.util.Map.of("userId", userId, "role", role));
     }
 
     private static String newToken() {

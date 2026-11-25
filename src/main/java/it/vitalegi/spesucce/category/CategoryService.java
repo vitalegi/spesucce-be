@@ -1,5 +1,8 @@
 package it.vitalegi.spesucce.category;
 
+import it.vitalegi.spesucce.audit.AuditAction;
+import it.vitalegi.spesucce.audit.AuditEntityType;
+import it.vitalegi.spesucce.audit.AuditService;
 import it.vitalegi.spesucce.board.BoardAccess;
 import jakarta.enterprise.context.RequestScoped;
 import jakarta.inject.Inject;
@@ -27,6 +30,9 @@ public class CategoryService {
     @Inject
     RecurrenceMapper recurrenceMapper;
 
+    @Inject
+    AuditService audit;
+
     public List<Category> list(long boardId) {
         access.requireMember(boardId);
         return mapper.findByBoard(boardId);
@@ -36,7 +42,9 @@ public class CategoryService {
     public Category create(long boardId, CategoryRequest request) {
         access.requireOwner(boardId);
         long id = mapper.insert(boardId, request.name().trim(), request.type());
-        return mapper.find(boardId, id);
+        Category category = mapper.find(boardId, id);
+        audit.log(boardId, AuditEntityType.CATEGORY, id, AuditAction.CREATE, category);
+        return category;
     }
 
     @Transactional
@@ -44,17 +52,20 @@ public class CategoryService {
         access.requireOwner(boardId);
         requireCategory(boardId, categoryId);
         mapper.rename(boardId, categoryId, request.name().trim());
-        return mapper.find(boardId, categoryId);
+        Category category = mapper.find(boardId, categoryId);
+        audit.log(boardId, AuditEntityType.CATEGORY, categoryId, AuditAction.UPDATE, category);
+        return category;
     }
 
     @Transactional
     public void delete(long boardId, long categoryId) {
         access.requireOwner(boardId);
-        requireCategory(boardId, categoryId);
+        Category category = requireCategory(boardId, categoryId);
         if (entryMapper.existsForCategory(categoryId) || recurrenceMapper.existsForCategory(categoryId)) {
             throw new ClientErrorException("Categoria con entry: spostare o cancellare prima le entry", Response.Status.CONFLICT);
         }
         mapper.delete(boardId, categoryId);
+        audit.log(boardId, AuditEntityType.CATEGORY, categoryId, AuditAction.DELETE, category);
     }
 
     /** Categoria della board, o 404 se non esiste o appartiene a un'altra board. */

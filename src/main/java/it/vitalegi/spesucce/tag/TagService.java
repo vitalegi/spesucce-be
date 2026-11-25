@@ -1,5 +1,8 @@
 package it.vitalegi.spesucce.tag;
 
+import it.vitalegi.spesucce.audit.AuditAction;
+import it.vitalegi.spesucce.audit.AuditEntityType;
+import it.vitalegi.spesucce.audit.AuditService;
 import it.vitalegi.spesucce.board.BoardAccess;
 import jakarta.enterprise.context.RequestScoped;
 import jakarta.inject.Inject;
@@ -18,6 +21,9 @@ public class TagService {
     @Inject
     BoardAccess access;
 
+    @Inject
+    AuditService audit;
+
     public List<Tag> list(long boardId) {
         access.requireMember(boardId);
         return mapper.findByBoard(boardId);
@@ -27,7 +33,9 @@ public class TagService {
     public Tag create(long boardId, TagRequest request) {
         access.requireOwner(boardId);
         long id = mapper.insert(boardId, request.name().trim());
-        return mapper.find(boardId, id);
+        Tag tag = mapper.find(boardId, id);
+        audit.log(boardId, AuditEntityType.TAG, id, AuditAction.CREATE, tag);
+        return tag;
     }
 
     @Transactional
@@ -35,15 +43,18 @@ public class TagService {
         access.requireOwner(boardId);
         requireTag(boardId, tagId);
         mapper.rename(boardId, tagId, request.name().trim());
-        return mapper.find(boardId, tagId);
+        Tag tag = mapper.find(boardId, tagId);
+        audit.log(boardId, AuditEntityType.TAG, tagId, AuditAction.UPDATE, tag);
+        return tag;
     }
 
     /** Elimina il tag: viene rimosso anche dalle entry che lo usano. */
     @Transactional
     public void delete(long boardId, long tagId) {
         access.requireOwner(boardId);
-        requireTag(boardId, tagId);
+        Tag tag = requireTag(boardId, tagId);
         mapper.delete(boardId, tagId);
+        audit.log(boardId, AuditEntityType.TAG, tagId, AuditAction.DELETE, tag);
     }
 
     public Tag requireTag(long boardId, long tagId) {

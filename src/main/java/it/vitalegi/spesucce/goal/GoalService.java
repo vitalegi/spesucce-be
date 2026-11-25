@@ -1,5 +1,8 @@
 package it.vitalegi.spesucce.goal;
 
+import it.vitalegi.spesucce.audit.AuditAction;
+import it.vitalegi.spesucce.audit.AuditEntityType;
+import it.vitalegi.spesucce.audit.AuditService;
 import it.vitalegi.spesucce.account.Account;
 import it.vitalegi.spesucce.account.AccountMapper;
 import it.vitalegi.spesucce.board.BoardAccess;
@@ -40,6 +43,9 @@ public class GoalService {
     @Inject
     CategoryService categoryService;
 
+    @Inject
+    AuditService audit;
+
     public List<Goal> list(long boardId) {
         access.requireMember(boardId);
         return withShares(boardId, mapper.findByBoard(boardId));
@@ -76,7 +82,9 @@ public class GoalService {
         validate(boardId, request, null);
         long id = mapper.insert(boardId, request.categoryId(), request.validFrom(), request.validTo());
         saveShares(id, request);
-        return requireGoal(boardId, id);
+        Goal goal = requireGoal(boardId, id);
+        audit.log(boardId, AuditEntityType.GOAL, id, AuditAction.CREATE, goal);
+        return goal;
     }
 
     @Transactional
@@ -87,14 +95,17 @@ public class GoalService {
         mapper.update(boardId, goalId, request.categoryId(), request.validFrom(), request.validTo());
         mapper.deleteShares(goalId);
         saveShares(goalId, request);
-        return requireGoal(boardId, goalId);
+        Goal goal = requireGoal(boardId, goalId);
+        audit.log(boardId, AuditEntityType.GOAL, goalId, AuditAction.UPDATE, goal);
+        return goal;
     }
 
     @Transactional
     public void delete(long boardId, long goalId) {
         access.requireOwner(boardId);
-        requireGoal(boardId, goalId);
+        Goal goal = requireGoal(boardId, goalId);
         mapper.delete(boardId, goalId);
+        audit.log(boardId, AuditEntityType.GOAL, goalId, AuditAction.DELETE, goal);
     }
 
     private void validate(long boardId, GoalRequest request, Long goalId) {

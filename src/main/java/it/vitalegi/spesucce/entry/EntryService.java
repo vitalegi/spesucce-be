@@ -1,5 +1,8 @@
 package it.vitalegi.spesucce.entry;
 
+import it.vitalegi.spesucce.audit.AuditAction;
+import it.vitalegi.spesucce.audit.AuditEntityType;
+import it.vitalegi.spesucce.audit.AuditService;
 import it.vitalegi.spesucce.account.AccountService;
 import it.vitalegi.spesucce.board.BoardAccess;
 import it.vitalegi.spesucce.category.CategoryService;
@@ -45,6 +48,9 @@ public class EntryService {
     @Inject
     RecurrenceTags recurrenceTags;
 
+    @Inject
+    AuditService audit;
+
     public EntryPage search(long boardId, String search, Long accountId, Long categoryId, LocalDate from, LocalDate to,
                             List<Long> tagIds, String sort, String dir, Integer page, Integer size) {
         access.requireMember(boardId);
@@ -71,7 +77,9 @@ public class EntryService {
         long entryId = mapper.insert(boardId, request.date(), request.accountId(), request.categoryId(),
                 request.amount(), request.trimmedDescription(), request.cashflowMonths(), userService.currentId());
         replaceTags(entryId, request.tagIdsOrEmpty());
-        return requireEntry(boardId, entryId);
+        Entry entry = requireEntry(boardId, entryId);
+        audit.log(boardId, AuditEntityType.ENTRY, entryId, AuditAction.CREATE, entry);
+        return entry;
     }
 
     @Transactional
@@ -82,14 +90,17 @@ public class EntryService {
         mapper.update(boardId, entryId, request.date(), request.accountId(), request.categoryId(),
                 request.amount(), request.trimmedDescription(), request.cashflowMonths(), userService.currentId());
         replaceTags(entryId, request.tagIdsOrEmpty());
-        return requireEntry(boardId, entryId);
+        Entry entry = requireEntry(boardId, entryId);
+        audit.log(boardId, AuditEntityType.ENTRY, entryId, AuditAction.UPDATE, entry);
+        return entry;
     }
 
     @Transactional
     public void delete(long boardId, long entryId) {
         access.requireMember(boardId);
-        requireEntry(boardId, entryId);
+        Entry entry = requireEntry(boardId, entryId);
         mapper.delete(boardId, entryId);
+        audit.log(boardId, AuditEntityType.ENTRY, entryId, AuditAction.DELETE, entry);
     }
 
     /** Elimina tutte le entry indicate, oppure nessuna se anche una sola non appartiene alla board. */
@@ -98,7 +109,10 @@ public class EntryService {
         access.requireMember(boardId);
         List<Long> ids = request.entryIds().stream().distinct().toList();
         requireAllInBoard(boardId, ids);
-        return new BulkResult(mapper.deleteAll(boardId, ids));
+        List<Entry> deleted = ids.stream().map(id -> requireEntry(boardId, id)).toList();
+        BulkResult result = new BulkResult(mapper.deleteAll(boardId, ids));
+        deleted.forEach(e -> audit.log(boardId, AuditEntityType.ENTRY, e.getId(), AuditAction.DELETE, e));
+        return result;
     }
 
     /** Cambia account e/o categoria di tutte le entry indicate, oppure di nessuna. */
@@ -113,8 +127,11 @@ public class EntryService {
         if (request.categoryId() != null) {
             categoryService.requireCategory(boardId, request.categoryId());
         }
-        return new BulkResult(mapper.updateAll(boardId, ids, request.accountId(), request.categoryId(),
-                userService.currentId()));
+        BulkResult result = new BulkResult(mapper.updateAll(boardId, ids, request.accountId(),
+                request.categoryId(), userService.currentId()));
+        ids.forEach(id -> audit.log(boardId, AuditEntityType.ENTRY, id, AuditAction.UPDATE,
+                requireEntry(boardId, id)));
+        return result;
     }
 
     private void requireAllInBoard(long boardId, List<Long> ids) {

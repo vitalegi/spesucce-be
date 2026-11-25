@@ -1,5 +1,8 @@
 package it.vitalegi.spesucce.account;
 
+import it.vitalegi.spesucce.audit.AuditAction;
+import it.vitalegi.spesucce.audit.AuditEntityType;
+import it.vitalegi.spesucce.audit.AuditService;
 import it.vitalegi.spesucce.board.BoardAccess;
 import it.vitalegi.spesucce.user.UserService;
 import jakarta.enterprise.context.RequestScoped;
@@ -35,6 +38,9 @@ public class AccountService {
     @Inject
     UserService userService;
 
+    @Inject
+    AuditService audit;
+
     public List<Account> list(long boardId) {
         access.requireMember(boardId);
         return mapper.findByBoard(boardId);
@@ -44,7 +50,9 @@ public class AccountService {
     public Account create(long boardId, AccountRequest request) {
         access.requireOwner(boardId);
         long id = mapper.insert(boardId, request.name().trim(), request.initialBalanceOrZero());
-        return mapper.find(boardId, id);
+        Account account = mapper.find(boardId, id);
+        audit.log(boardId, AuditEntityType.ACCOUNT, id, AuditAction.CREATE, account);
+        return account;
     }
 
     @Transactional
@@ -52,18 +60,21 @@ public class AccountService {
         access.requireOwner(boardId);
         requireAccount(boardId, accountId);
         mapper.update(boardId, accountId, request.name().trim(), request.initialBalanceOrZero());
-        return mapper.find(boardId, accountId);
+        Account account = mapper.find(boardId, accountId);
+        audit.log(boardId, AuditEntityType.ACCOUNT, accountId, AuditAction.UPDATE, account);
+        return account;
     }
 
     @Transactional
     public void delete(long boardId, long accountId) {
         access.requireOwner(boardId);
-        requireAccount(boardId, accountId);
+        Account account = requireAccount(boardId, accountId);
         if (entryMapper.existsForAccount(accountId) || transferMapper.existsForAccount(accountId)
                 || recurrenceMapper.existsForAccount(accountId)) {
             throw new ClientErrorException("Account con movimenti: non cancellabile", Response.Status.CONFLICT);
         }
         mapper.delete(boardId, accountId);
+        audit.log(boardId, AuditEntityType.ACCOUNT, accountId, AuditAction.DELETE, account);
     }
 
     public FavouriteAccountDto getFavourite(long boardId) {
