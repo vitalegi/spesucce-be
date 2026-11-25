@@ -104,3 +104,14 @@ Risposta: `{items, total, page, size}`. L'ordinamento arriva nell'SQL solo da un
 - `POST /boards/{id}/entries/bulk-update {entryIds, accountId?, categoryId?}` (almeno uno dei due)
 
 Sono **atomiche**: se anche una sola entry non appartiene alla board non cambia nulla (404). Da 1 a 500 entry.
+
+## Trasferimenti
+
+`/boards/{id}/transfers` (ogni membro, su qualunque account):
+- `POST` / `PUT .../{transferId}`: data, `fromAccountId`, `toAccountId` (diversi, altrimenti 400; della stessa board,
+  altrimenti 404), importo > 0, descrizione opzionale. Autore in `created_by` / `updated_by`.
+- `GET`: elenco paginato (`page`, `size` ≤ 200), più recenti prima; filtri `accountId` (trasferimenti in cui l'account
+  è origine **o** destinazione), `from`, `to`.
+- `DELETE .../{transferId}`.
+
+Un account con trasferimenti non è cancellabile (409), come per le entry.

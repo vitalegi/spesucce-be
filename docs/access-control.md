@@ -14,6 +14,7 @@ L'utente è identificato dal `sub` del token Cognito (o, solo nella sandbox, dal
 | Scegliere il proprio account preferito | ✅ | ✅ | 404 |
 | Inserire, modificare, cancellare movimenti (su **tutti** gli account) | ✅ | ✅ | 404 |
 | Operazioni in blocco sui movimenti | ✅ | ✅ | 404 |
+| Inserire, modificare, cancellare trasferimenti | ✅ | ✅ | 404 |
 
 Chi non è membro riceve **404** e non 403: per lui la board "non esiste", così non si rivela che l'id è valido.
 Lo stesso vale per elementi di un'altra board usati in una richiesta (account, categoria, tag, entry).
@@ -22,7 +23,7 @@ Lo stesso vale per elementi di un'altra board usati in una richiesta (account, c
 
 | Codice | Quando |
 |---|---|
-| 400 | validazione fallita (campi mancanti, importi ≤ 0 o con più di 6 decimali, valuta non ISO, ordinamento non ammesso, paginazione fuori range) |
+| 400 | validazione fallita (campi mancanti, trasferimento con origine = destinazione, importi ≤ 0 o con più di 6 decimali, valuta non ISO, ordinamento non ammesso, paginazione fuori range) |
 | 401 | utente non autenticato |
 | 403 | azione riservata all'owner |
 | 404 | board / elemento inesistente o non accessibile; token d'invito sconosciuto |

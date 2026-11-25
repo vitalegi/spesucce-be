@@ -1,0 +1,87 @@
+package it.vitalegi.spesucce.transfer;
+
+import it.vitalegi.spesucce.account.AccountService;
+import it.vitalegi.spesucce.board.BoardAccess;
+import it.vitalegi.spesucce.user.UserService;
+import jakarta.enterprise.context.RequestScoped;
+import jakarta.inject.Inject;
+import jakarta.transaction.Transactional;
+import jakarta.ws.rs.BadRequestException;
+import jakarta.ws.rs.NotFoundException;
+
+import java.time.LocalDate;
+
+@RequestScoped
+public class TransferService {
+
+    static final int DEFAULT_PAGE_SIZE = 50;
+    static final int MAX_PAGE_SIZE = 200;
+
+    @Inject
+    TransferMapper mapper;
+
+    @Inject
+    BoardAccess access;
+
+    @Inject
+    UserService userService;
+
+    @Inject
+    AccountService accountService;
+
+    public TransferPage search(long boardId, Long accountId, LocalDate from, LocalDate to, Integer page, Integer size) {
+        access.requireMember(boardId);
+        int pageIndex = page == null ? 0 : page;
+        int pageSize = size == null ? DEFAULT_PAGE_SIZE : size;
+        if (pageIndex < 0 || pageSize < 1 || pageSize > MAX_PAGE_SIZE) {
+            throw new BadRequestException("Paginazione non valida");
+        }
+        return new TransferPage(
+                mapper.search(boardId, accountId, from, to, pageSize, pageIndex * pageSize),
+                mapper.count(boardId, accountId, from, to), pageIndex, pageSize);
+    }
+
+    public Transfer get(long boardId, long transferId) {
+        access.requireMember(boardId);
+        return requireTransfer(boardId, transferId);
+    }
+
+    @Transactional
+    public Transfer create(long boardId, TransferRequest request) {
+        access.requireMember(boardId);
+        validateAccounts(boardId, request);
+        long id = mapper.insert(boardId, request.date(), request.fromAccountId(), request.toAccountId(),
+                request.amount(), request.trimmedDescription(), userService.currentId());
+        return requireTransfer(boardId, id);
+    }
+
+    @Transactional
+    public Transfer update(long boardId, long transferId, TransferRequest request) {
+        access.requireMember(boardId);
+        requireTransfer(boardId, transferId);
+        validateAccounts(boardId, request);
+        mapper.update(boardId, transferId, request.date(), request.fromAccountId(), request.toAccountId(),
+                request.amount(), request.trimmedDescription(), userService.currentId());
+        return requireTransfer(boardId, transferId);
+    }
+
+    @Transactional
+    public void delete(long boardId, long transferId) {
+        access.requireMember(boardId);
+        requireTransfer(boardId, transferId);
+        mapper.delete(boardId, transferId);
+    }
+
+    private void validateAccounts(long boardId, TransferRequest request) {
+        accountService.requireAccount(boardId, request.fromAccountId());
+        accountService.requireAccount(boardId, request.toAccountId());
+    }
+
+    private Transfer requireTransfer(long boardId, long transferId) {
+        Transfer transfer = mapper.find(boardId, transferId);
+        if (transfer == null) {
+            throw new NotFoundException("Trasferimento non trovato");
+        }
+        return transfer;
+    }
+}

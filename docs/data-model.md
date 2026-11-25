@@ -20,6 +20,8 @@ erDiagram
     category ||--o{ entry : "classifica"
     entry ||--o{ entry_tag : "ha"
     tag ||--o{ entry_tag : "etichetta"
+    board ||--o{ transfer : "contiene"
+    account ||--o{ transfer : "origine / destinazione"
 ```
 
 ## Tabelle
@@ -84,12 +86,19 @@ Movimento categorizzato (entrata o uscita).
 
 `entry_tag` collega le entry ai tag (N:N). Eliminare un tag lo toglie dalle entry (`ON DELETE CASCADE`).
 
+### `transfer`
+Trasferimento tra due account della stessa board (`from_account_id` → `to_account_id`, diversi tra loro), **senza
+categoria**. Campi: `transfer_date`, `amount` (`NUMERIC(19,6)`, > 0), `description` opzionale, autori come per le entry.
+
+**Modello B**: i trasferimenti contano nelle uscite nette per account (chi paga per un altro, o pareggia un debito, si
+avvicina al proprio obiettivo) ma non entrano nelle statistiche per categoria né nel totale della board.
+
 ## Vincoli di cancellazione
 
 | Elemento | Regola | Implementazione |
 |---|---|---|
 | Board | logica, poi definitiva dopo 30 giorni | `deleted_at` + `BoardPurgeService` |
-| Account con movimenti | non cancellabile (409), niente archiviazione | controllo nel service + FK `entry.account_id` |
+| Account con movimenti (entry o trasferimenti) | non cancellabile (409) | controllo nel service + FK `entry.account_id`, `transfer.*_account_id` |
 | Categoria con entry | non cancellabile (409): le entry vanno prima spostate o cancellate | controllo nel service + FK |
 | Tag | cancellabile, sparisce dalle entry | `ON DELETE CASCADE` su `entry_tag` |
 | Membro | rimovibile (non l'owner); account ed entry restano | `board_member` |
@@ -105,7 +114,6 @@ Movimento categorizzato (entrata o uscita).
 
 ## Evoluzioni previste
 
-- `transfer` (BE-11): trasferimenti tra account in tabella separata, senza categoria. **Modello B**: contano nelle
-  uscite nette per account e quindi negli obiettivi; non entrano nelle statistiche per categoria né nel totale board.
+- Archiviazione di account e categorie (BE-20), colore e icona (BE-21), nome visualizzato (BE-22).
 - Obiettivi di spesa in percentuale per intervallo temporale (BE-13), ricorrenze (BE-15), cashflow (BE-16),
   audit log (BE-17).
