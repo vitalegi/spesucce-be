@@ -52,6 +52,12 @@ public abstract class ApiTest {
                 .then().statusCode(201).extract().jsonPath().getLong("id");
     }
 
+    protected long createTag(String owner, long boardId, String name) {
+        return as(owner).body(java.util.Map.of("name", name))
+                .when().post("/boards/{id}/tags", boardId)
+                .then().statusCode(201).extract().jsonPath().getLong("id");
+    }
+
     protected RequestSpecification anonymous() {
         return given().contentType(ContentType.JSON);
     }
