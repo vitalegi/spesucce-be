@@ -69,7 +69,7 @@ public class EntryService {
         access.requireMember(boardId);
         validateReferences(boardId, request);
         long entryId = mapper.insert(boardId, request.date(), request.accountId(), request.categoryId(),
-                request.amount(), request.trimmedDescription(), userService.currentId());
+                request.amount(), request.trimmedDescription(), request.cashflowMonths(), userService.currentId());
         replaceTags(entryId, request.tagIdsOrEmpty());
         return requireEntry(boardId, entryId);
     }
@@ -80,7 +80,7 @@ public class EntryService {
         requireEntry(boardId, entryId);
         validateReferences(boardId, request);
         mapper.update(boardId, entryId, request.date(), request.accountId(), request.categoryId(),
-                request.amount(), request.trimmedDescription(), userService.currentId());
+                request.amount(), request.trimmedDescription(), request.cashflowMonths(), userService.currentId());
         replaceTags(entryId, request.tagIdsOrEmpty());
         return requireEntry(boardId, entryId);
     }

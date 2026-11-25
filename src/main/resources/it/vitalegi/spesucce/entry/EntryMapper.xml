@@ -5,7 +5,7 @@
     <!-- Colonne di una entry (reale o occorrenza di una ricorrenza) da una sorgente con alias "e" -->
     <sql id="select">
         e.id, e.recurrence_id, e.board_id, e.entry_date AS date, e.account_id, e.category_id,
-        c.type AS category_type, e.amount, e.description, cu.username AS created_by, e.created_at,
+        c.type AS category_type, e.amount, e.description, e.cashflow_months, cu.username AS created_by, e.created_at,
         uu.username AS updated_by, e.updated_at
     </sql>
 
@@ -65,14 +65,16 @@
     </select>
 
     <select id="insert" resultType="long">
-        INSERT INTO entry (board_id, entry_date, account_id, category_id, amount, description, created_by, updated_by)
-        VALUES (#{boardId}, #{date}, #{accountId}, #{categoryId}, #{amount}, #{description}, #{userId}, #{userId})
+        INSERT INTO entry (board_id, entry_date, account_id, category_id, amount, description, cashflow_months,
+                           created_by, updated_by)
+        VALUES (#{boardId}, #{date}, #{accountId}, #{categoryId}, #{amount}, #{description}, #{cashflowMonths},
+                #{userId}, #{userId})
         RETURNING id
     </select>
 
     <update id="update">
         UPDATE entry SET entry_date = #{date}, account_id = #{accountId}, category_id = #{categoryId},
-          amount = #{amount}, description = #{description}, updated_by = #{userId}, updated_at = now()
+          amount = #{amount}, description = #{description}, cashflow_months = #{cashflowMonths}, updated_by = #{userId}, updated_at = now()
         WHERE board_id = #{boardId} AND id = #{entryId}
     </update>
 

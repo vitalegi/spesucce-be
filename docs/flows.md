@@ -137,6 +137,21 @@ categoryId, amount, description?, tagIds?}`; riferimenti di altre board 404, `en
   in blocco e `GET/PUT/DELETE /entries/{id}` riguardano solo le entry reali;
 - saldi, statistiche (senza `to`: fino a oggi) e stato degli obiettivi.
 
+## Cashflow
+
+Una spesa annuale (assicurazione, bollo…) pesa su un solo mese nelle statistiche; il cashflow la distribuisce. Sulla
+entry si imposta `cashflowMonths` (2–120, opzionale; `POST/PUT /entries`): nella vista cashflow l'importo diventa N quote
+mensili da `amount / N` (6 decimali, l'ultima assorbe il resto) a partire dal mese della entry. Le entry senza
+`cashflowMonths` e le occorrenze delle ricorrenze contano per intero nel loro mese; i trasferimenti non entrano.
+**Statistiche, saldi e obiettivi continuano a usare la entry intera.**
+
+`GET /boards/{id}/cashflow?from&to&groupBy` (membri; `from`/`to` obbligatori, al massimo 240 mesi):
+- `groupBy=NONE` (default): un punto per **ogni** mese dell'intervallo, anche a zero:
+  `[{month, income, expense, net}]` (`month` = primo giorno del mese);
+- `groupBy=CATEGORY`: solo le combinazioni mese/categoria con quote, con `categoryId` e `categoryType`.
+
+Le quote di entry precedenti a `from` che cadono nell'intervallo vengono contate.
+
 ## Saldi e statistiche
 
 Tutti gli endpoint sono per i membri della board. "Entry" comprende anche le occorrenze delle ricorrenze fino alla

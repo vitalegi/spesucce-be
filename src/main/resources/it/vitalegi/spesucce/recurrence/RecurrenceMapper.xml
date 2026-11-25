@@ -11,7 +11,7 @@
         SELECT NULL::bigint AS id, r.id AS recurrence_id, r.board_id,
                (r.start_date + n * CASE r.frequency WHEN 'WEEKLY' THEN interval '1 week'
                                                      ELSE interval '1 month' END)::date AS entry_date,
-               r.account_id, r.category_id, r.amount, r.description,
+               r.account_id, r.category_id, r.amount, r.description, NULL::smallint AS cashflow_months,
                r.created_by, r.created_at, r.updated_by, r.updated_at
         FROM recurrence r
         CROSS JOIN LATERAL (SELECT LEAST(r.end_date, ${until}) AS bound) b
@@ -26,7 +26,7 @@
 
     <sql id="realEntries">
         SELECT e.id, NULL::bigint AS recurrence_id, e.board_id, e.entry_date, e.account_id, e.category_id, e.amount,
-               e.description, e.created_by, e.created_at, e.updated_by, e.updated_at
+               e.description, e.cashflow_months, e.created_by, e.created_at, e.updated_by, e.updated_at
         FROM entry e WHERE e.board_id = #{boardId}
     </sql>
 

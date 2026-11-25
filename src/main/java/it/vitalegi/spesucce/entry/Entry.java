@@ -21,6 +21,7 @@ public class Entry {
     private CategoryType categoryType;
     private BigDecimal amount;
     private String description;
+    private Integer cashflowMonths;
     private List<Long> tagIds = new ArrayList<>();
     private String createdBy;
     private OffsetDateTime createdAt;

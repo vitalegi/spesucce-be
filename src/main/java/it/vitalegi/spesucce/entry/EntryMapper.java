@@ -20,12 +20,13 @@ public interface EntryMapper {
 
     long insert(@Param("boardId") long boardId, @Param("date") LocalDate date, @Param("accountId") long accountId,
                 @Param("categoryId") long categoryId, @Param("amount") BigDecimal amount,
-                @Param("description") String description, @Param("userId") long userId);
+                @Param("description") String description, @Param("cashflowMonths") Integer cashflowMonths,
+                @Param("userId") long userId);
 
     int update(@Param("boardId") long boardId, @Param("entryId") long entryId, @Param("date") LocalDate date,
                @Param("accountId") long accountId, @Param("categoryId") long categoryId,
                @Param("amount") BigDecimal amount, @Param("description") String description,
-               @Param("userId") long userId);
+               @Param("cashflowMonths") Integer cashflowMonths, @Param("userId") long userId);
 
     int delete(@Param("boardId") long boardId, @Param("entryId") long entryId);
 

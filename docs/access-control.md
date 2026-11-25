@@ -18,6 +18,7 @@ L'utente è identificato dal `sub` del token Cognito (o, solo nella sandbox, dal
 | Operazioni in blocco sui movimenti | ✅ | ✅ | 404 |
 | Inserire, modificare, cancellare trasferimenti | ✅ | ✅ | 404 |
 | Gestire le ricorrenze | ✅ | ✅ | 404 |
+| Vedere saldi, statistiche e cashflow | ✅ | ✅ | 404 |
 
 Chi non è membro riceve **404** e non 403: per lui la board "non esiste", così non si rivela che l'id è valido.
 Lo stesso vale per elementi di un'altra board usati in una richiesta (account, categoria, tag, entry).

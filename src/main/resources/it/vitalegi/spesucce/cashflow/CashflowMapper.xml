@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="it.vitalegi.spesucce.cashflow.CashflowMapper">
+
+    <!--
+      Quote mensili: una entry con cashflow_months = N contribuisce amount/N (6 decimali) a N mesi consecutivi a
+      partire dal suo mese; l'ultima quota assorbe il resto. Le altre entry (e le occorrenze delle ricorrenze) contano
+      per intero nel loro mese. Si considerano anche le entry precedenti a "from" le cui quote cadono nel periodo.
+    -->
+    <sql id="quotas">
+        SELECT (date_trunc('month', e.entry_date) + k * interval '1 month')::date AS m,
+               c.id AS category_id, c.type AS category_type,
+               CASE WHEN k &lt; n.n - 1 THEN ROUND(e.amount / n.n, 6)
+                    ELSE e.amount - ROUND(e.amount / n.n, 6) * (n.n - 1) END AS amount
+        FROM (<include refid="it.vitalegi.spesucce.recurrence.RecurrenceMapper.allEntries">
+            <property name="until" value="#{to}::date"/>
+        </include>) e
+        JOIN category c ON c.id = e.category_id
+        CROSS JOIN LATERAL (SELECT COALESCE(e.cashflow_months, 1) AS n) n
+        CROSS JOIN LATERAL generate_series(0, n.n - 1) AS k
+        WHERE e.entry_date &lt;= #{to}
+    </sql>
+
+    <sql id="amounts">
+        COALESCE(SUM(CASE WHEN q.category_type = 'INCOME' THEN q.amount END), 0) AS income,
+        COALESCE(SUM(CASE WHEN q.category_type = 'EXPENSE' THEN q.amount END), 0) AS expense,
+        COALESCE(SUM(CASE WHEN q.category_type = 'INCOME' THEN q.amount ELSE -q.amount END), 0) AS net
+    </sql>
+
+    <select id="monthly" resultType="it.vitalegi.spesucce.cashflow.CashflowPoint">
+        WITH months AS (
+            SELECT generate_series(date_trunc('month', #{from}::date), date_trunc('month', #{to}::date),
+                                   interval '1 month')::date AS m),
+        q AS (<include refid="quotas"/>)
+        SELECT months.m AS month, <include refid="amounts"/>
+        FROM months LEFT JOIN q ON q.m = months.m
+        GROUP BY months.m
+        ORDER BY months.m
+    </select>
+
+    <select id="monthlyByCategory" resultType="it.vitalegi.spesucce.cashflow.CashflowPoint">
+        WITH q AS (<include refid="quotas"/>)
+        SELECT q.m AS month, q.category_id, q.category_type, <include refid="amounts"/>
+        FROM q
+        WHERE q.m &gt;= date_trunc('month', #{from}::date) AND q.m &lt;= #{to}
+        GROUP BY q.m, q.category_id, q.category_type
+        ORDER BY q.m, q.category_id
+    </select>
+</mapper>

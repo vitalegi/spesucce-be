@@ -88,6 +88,7 @@ Movimento categorizzato (entrata o uscita).
 | `amount` | `NUMERIC(19,6)`, **sempre > 0**: il segno dipende dal tipo della categoria |
 | `account_id`, `category_id` | devono appartenere alla stessa board (verificato nel service) |
 | `description` | opzionale, max 500 caratteri, oggetto della ricerca testuale |
+| `cashflow_months` | opzionale, 2–120: spalma l'importo su N mesi nella sola vista cashflow (BE-16) |
 | `created_by` / `updated_by` | autore della creazione e dell'ultima modifica (base per l'audit log) |
 
 `entry_tag` collega le entry ai tag (N:N). Eliminare un tag lo toglie dalle entry (`ON DELETE CASCADE`).
@@ -151,5 +152,4 @@ ridotto alla lunghezza del mese (31/01 → 28/02 → 31/03 → 30/04). Non esist
 ## Evoluzioni previste
 
 - Archiviazione di account e categorie (BE-20), colore e icona (BE-21), nome visualizzato (BE-22).
-- Cashflow (BE-16),
-  audit log (BE-17).
+- Audit log (BE-17).
