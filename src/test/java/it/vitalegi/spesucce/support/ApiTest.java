@@ -46,6 +46,12 @@ public abstract class ApiTest {
                 .then().statusCode(201).extract().jsonPath().getLong("id");
     }
 
+    protected long createCategory(String owner, long boardId, String name, String type) {
+        return as(owner).body(java.util.Map.of("name", name, "type", type))
+                .when().post("/boards/{id}/categories", boardId)
+                .then().statusCode(201).extract().jsonPath().getLong("id");
+    }
+
     protected RequestSpecification anonymous() {
         return given().contentType(ContentType.JSON);
     }
