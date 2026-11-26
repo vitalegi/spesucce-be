@@ -66,6 +66,10 @@ positivi (il segno dipende dal tipo di categoria).
 - Test delle API: estendere `support.ApiTest` con `@QuarkusTest @TestProfile(SandboxProfile.class)`; `as("utente")`
   sceglie l'utente via `X-Sandbox-User`, il database viene pulito prima di ogni test.
 
+## Dipendenze
+- `node scripts/bump-deps.mjs` (report) / `--apply` (patch e minor verificati con `mvnw verify` e OSV.dev; major solo
+  riportate). Dettagli in [`docs/dependencies.md`](docs/dependencies.md); test con `node --test scripts/__tests__/*.test.mjs`.
+
 ## Deploy
 - La build avviene sul PC (`./mvnw package`), l'artefatto `target/quarkus-app/` viene copiato sul Raspberry
   insieme a `docker/Dockerfile` e l'immagine si costruisce li'.
