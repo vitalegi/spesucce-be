@@ -19,6 +19,10 @@ Documentazione: [`docs/`](docs/README.md) (modello dati, flussi attesi, controll
 - OIDC (AWS Cognito) per validare gli access token; Hibernate Validator; Lombok
 
 ## Regole di lavoro
+- Richieste non chiare: **fermarsi e chiedere prima di lavorare**. Se una richiesta si puo' leggere in piu' modi che
+  porterebbero a lavoro diverso, fare una domanda breve con le opzioni, anche se una lettura sembra la piu' probabile.
+  Sui dettagli con una scelta ovvia si procede e lo si dice. Eccezione: le attivita' automatiche (es. l'aggiornamento
+  librerie del sabato) non hanno nessuno a cui chiedere: scelgono l'opzione piu' prudente e la segnalano nel riepilogo.
 - **TDD**: prima il test che fallisce, poi il codice.
 - Nomi dei test `given_X_when_Y_then_Z`, corpo diviso nei blocchi `// given`, `// when`, `// then`.
 - Asserzioni con AssertJ. Ogni test ha **almeno un'asserzione** e verifica un comportamento del codice (risposte,
