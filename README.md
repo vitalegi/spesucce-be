@@ -33,7 +33,7 @@ Serve Docker: Postgres viene avviato automaticamente da Quarkus Dev Services.
 
 ```shell
 ./mvnw package
-docker build -f docker/Dockerfile target/   # usa docker/Dockerfile.dockerignore
+docker build -f docker/Dockerfile .   # contesto = radice, usa docker/Dockerfile.dockerignore
 ```
 
-Sul Raspberry il contesto di build e' la cartella con `quarkus-app/` e `Dockerfile`, copiata dal PC.
+Rilascio (versione, tag, release, immagini multi-arch su Docker Hub): [`docs/release.md`](docs/release.md).

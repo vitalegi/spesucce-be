@@ -75,6 +75,9 @@ positivi (il segno dipende dal tipo di categoria).
   riportate). Dettagli in [`docs/dependencies.md`](docs/dependencies.md); test con `node --test scripts/__tests__/*.test.mjs`.
 
 ## Deploy
-- La build avviene sul PC (`./mvnw package`), l'artefatto `target/quarkus-app/` viene copiato sul Raspberry
-  insieme a `docker/Dockerfile` e l'immagine si costruisce li'.
-- Aggiornare solo l'immagine padre: `docker compose build --pull && docker compose up -d`, senza rifare la build.
+- Versione unica per BE e FE: `deploy/script/bump-version.ps1 -baseDir <cartella dei due repo> -version X.Y.Z` (commit,
+  tag `vX.Y.Z` e release GitHub in entrambi i repository).
+- Immagine: `deploy/script/build-and-push-backend.ps1 -baseDir ... -version X.Y.Z` compila sul PC e pubblica
+  `vitalegi/spesucce-be:X.Y.Z` (+ `latest`) su Docker Hub per amd64 e arm64 (`docker/Dockerfile`, contesto = radice).
+- Sul Raspberry solo `pull` + `up -d` (compose di produzione da definire con BE-19). Dettagli in
+  [`docs/release.md`](docs/release.md).

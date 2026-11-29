@@ -1,16 +1,14 @@
-# Immagine runtime del backend.
-# Il contesto di build e' la cartella che contiene `quarkus-app/` (output di `mvnw package`),
-# copiata sul Raspberry insieme a questo Dockerfile: nessuna compilazione avviene qui.
-# Per aggiornare solo l'immagine padre: `docker compose build --pull && docker compose up -d`.
+# Immagine runtime del backend, pubblicata su Docker Hub come vitalegi/spesucce-be (deploy/script/build-and-push-backend.ps1).
+# Contesto di build: la radice del repository, dopo `mvnw package` (copia target/quarkus-app/, nessuna compilazione qui).
 FROM eclipse-temurin:21-jre-alpine
 
 RUN addgroup -S app && adduser -S app -G app
 
 WORKDIR /deployments
-COPY --chown=app:app quarkus-app/lib/ /deployments/lib/
-COPY --chown=app:app quarkus-app/*.jar /deployments/
-COPY --chown=app:app quarkus-app/app/ /deployments/app/
-COPY --chown=app:app quarkus-app/quarkus/ /deployments/quarkus/
+COPY --chown=app:app target/quarkus-app/lib/ /deployments/lib/
+COPY --chown=app:app target/quarkus-app/*.jar /deployments/
+COPY --chown=app:app target/quarkus-app/app/ /deployments/app/
+COPY --chown=app:app target/quarkus-app/quarkus/ /deployments/quarkus/
 
 EXPOSE 8080
 USER app

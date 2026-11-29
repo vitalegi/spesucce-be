@@ -1,4 +1,4 @@
-# Il contesto di build contiene solo quarkus-app/ (vedi docker/Dockerfile)
+# Contesto = radice del repository: entra solo l'output di `mvnw package` (vedi docker/Dockerfile)
 *
-!quarkus-app/
-!quarkus-app/**
+!target/quarkus-app/
+!target/quarkus-app/**
