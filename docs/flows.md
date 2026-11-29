@@ -179,10 +179,18 @@ tra virgolette), date ISO, importi con il punto e senza zeri finali:
   (`aaaa/mm/gg;username;categoria;descrizione;importo;id`); il formato si riconosce dalla prima riga (tab = TSV).
   Lo username diventa un account (persona), la categoria una categoria di **uscita**. Le righe con importo negativo
   o nullo non vengono importate ma tornano in `skipped`: vanno analizzate a mano (attese come trasferimenti);
-- `POST /boards/{id}/import/budget-buddy`: CSV `date;debit account;credit account;category;amount;currency;description`
-  (date ISO, `gg/mm/aaaa` o `aaaa/mm/gg`). Solo addebito = uscita dal conto di addebito, solo accredito = entrata sul
-  conto di accredito, entrambi = trasferimento senza categoria; nessuno dei due = errore. La valuta, se presente,
-  deve essere quella della board. Il backup JSON di budget-buddy non è supportato.
+- `POST /boards/{id}/import/budget-buddy`: il backup JSON di budget-buddy oppure il suo CSV, riconosciuti dal primo
+  carattere (`{` = JSON):
+  - JSON `{categories, accounts, expenses}` (export di budget-buddy): ogni movimento ha `debitId`/`creditId` (id degli
+    account), `categoryId`, `date` ISO, `amount` (stringa, sempre positiva), `description`. Account e categorie si
+    importano per **nome** (gli id servono solo a collegarli); la valuta dell'account deve essere quella della board.
+    Negli errori `line` è la posizione del movimento in `expenses` (1 = primo; 0 = JSON non valido);
+  - CSV `date;debit account;credit account;category;amount;currency;description` (date ISO, `gg/mm/aaaa` o
+    `aaaa/mm/gg`); la valuta, se presente, deve essere quella della board.
+
+  In entrambi: solo addebito = uscita dal conto di addebito, solo accredito = entrata sul conto di accredito, entrambi
+  = trasferimento dal conto di addebito a quello di accredito, senza categoria (l'eventuale categoria del movimento
+  si ignora); nessuno dei due = errore. Uscite ed entrate richiedono la categoria.
 
 Regole comuni: importi `1250.15` o all'italiana `1.250,15 €` (con la virgola i punti sono separatori delle migliaia),
 al massimo 6 decimali; account, categorie (nome + tipo) e tag si cercano per nome senza distinguere maiuscole e
