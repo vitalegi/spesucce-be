@@ -48,6 +48,7 @@ Contenitore di tutto il resto. Una board ha **una sola valuta** (`currency`, ISO
 | Colonna | Note |
 |---|---|
 | `deleted_at` | cancellazione logica: se valorizzata la board non è più visibile a nessuno |
+| `goals_enabled` | funzionalità opzionale **obiettivi** (default `true`, anche per le board esistenti prima di BE-24); esposta come `features.goals` |
 
 Le board cancellate da più di **30 giorni** vengono eliminate fisicamente (`BoardPurgeService`, all'avvio
 dell'applicazione); la cancellazione si propaga a tutti i figli con `ON DELETE CASCADE`.

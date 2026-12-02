@@ -47,6 +47,12 @@ public class BoardResource {
         return service.update(boardId, request);
     }
 
+    @PUT
+    @Path("/{boardId}/features")
+    public BoardView updateFeatures(@PathParam("boardId") long boardId, @Valid BoardFeaturesRequest request) {
+        return service.updateFeatures(boardId, request);
+    }
+
     @DELETE
     @Path("/{boardId}")
     public void delete(@PathParam("boardId") long boardId) {

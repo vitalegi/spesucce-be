@@ -9,7 +9,8 @@ import java.util.List;
 @Mapper
 public interface BoardMapper {
 
-    long insert(@Param("name") String name, @Param("currency") String currency);
+    long insert(@Param("name") String name, @Param("currency") String currency,
+                @Param("goalsEnabled") boolean goalsEnabled);
 
     void insertMember(@Param("boardId") long boardId, @Param("userId") long userId, @Param("role") BoardRole role);
 
@@ -18,6 +19,8 @@ public interface BoardMapper {
     BoardView findForUser(@Param("boardId") long boardId, @Param("userId") long userId);
 
     int update(@Param("boardId") long boardId, @Param("name") String name, @Param("currency") String currency);
+
+    int setGoalsEnabled(@Param("boardId") long boardId, @Param("enabled") boolean enabled);
 
     int softDelete(@Param("boardId") long boardId);
 
