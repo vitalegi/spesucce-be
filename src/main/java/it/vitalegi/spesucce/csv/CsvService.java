@@ -85,6 +85,10 @@ public class CsvService {
         if (!parsed.errors().isEmpty()) {
             throw new ImportException(parsed.errors());
         }
+        List<LineMessage> unusable = unusableReferences(boardId, parsed.rows());
+        if (!unusable.isEmpty()) {
+            throw new ImportException(unusable);
+        }
         References refs = new References(boardId);
         int entries = 0;
         int transfers = 0;
@@ -105,6 +109,32 @@ public class CsvService {
         }
         return new ImportResult(entries, transfers, refs.createdAccounts, refs.createdCategories, refs.createdTags,
                 parsed.skipped());
+    }
+
+    /** Righe che usano un account chiuso o una categoria archiviata (confronto per nome senza maiuscole). */
+    private List<LineMessage> unusableReferences(long boardId, List<ImportRow> rows) {
+        java.util.Set<String> closed = new java.util.HashSet<>();
+        accountMapper.findByBoard(boardId).stream().filter(a -> a.getClosedAt() != null)
+                .forEach(a -> closed.add(key(a.getName())));
+        java.util.Set<String> archived = new java.util.HashSet<>();
+        categoryMapper.findByBoard(boardId).stream().filter(Category::isArchived)
+                .forEach(c -> archived.add(c.getType() + ":" + key(c.getName())));
+        List<LineMessage> errors = new java.util.ArrayList<>();
+        for (ImportRow row : rows) {
+            List<String> accounts = switch (row) {
+                case ImportRow.EntryRow e -> List.of(e.account());
+                case ImportRow.TransferRow t -> List.of(t.fromAccount(), t.toAccount());
+            };
+            for (String account : accounts) {
+                if (closed.contains(key(account))) {
+                    errors.add(new LineMessage(row.line(), "Account chiuso: " + account));
+                }
+            }
+            if (row instanceof ImportRow.EntryRow e && archived.contains(e.type() + ":" + key(e.category()))) {
+                errors.add(new LineMessage(row.line(), "Categoria archiviata: " + e.category()));
+            }
+        }
+        return errors;
     }
 
     private static StringBuilder line(StringBuilder csv, List<String> fields) {

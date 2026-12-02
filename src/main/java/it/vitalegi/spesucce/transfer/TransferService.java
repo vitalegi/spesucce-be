@@ -55,7 +55,7 @@ public class TransferService {
     @Transactional
     public Transfer create(long boardId, TransferRequest request) {
         access.requireMember(boardId);
-        validateAccounts(boardId, request);
+        validateAccounts(boardId, request, null);
         long id = mapper.insert(boardId, request.date(), request.fromAccountId(), request.toAccountId(),
                 request.amount(), request.trimmedDescription(), userService.currentId());
         Transfer transfer = requireTransfer(boardId, id);
@@ -66,8 +66,8 @@ public class TransferService {
     @Transactional
     public Transfer update(long boardId, long transferId, TransferRequest request) {
         access.requireMember(boardId);
-        requireTransfer(boardId, transferId);
-        validateAccounts(boardId, request);
+        Transfer current = requireTransfer(boardId, transferId);
+        validateAccounts(boardId, request, current);
         mapper.update(boardId, transferId, request.date(), request.fromAccountId(), request.toAccountId(),
                 request.amount(), request.trimmedDescription(), userService.currentId());
         Transfer transfer = requireTransfer(boardId, transferId);
@@ -83,9 +83,12 @@ public class TransferService {
         audit.log(boardId, AuditEntityType.TRANSFER, transferId, AuditAction.DELETE, transfer);
     }
 
-    private void validateAccounts(long boardId, TransferRequest request) {
-        accountService.requireAccount(boardId, request.fromAccountId());
-        accountService.requireAccount(boardId, request.toAccountId());
+    /** Account della board e utilizzabili; in modifica restano ammessi quelli gia' del trasferimento. */
+    private void validateAccounts(long boardId, TransferRequest request, Transfer current) {
+        accountService.requireUsableAccount(boardId, request.fromAccountId(),
+                current == null ? null : current.getFromAccountId());
+        accountService.requireUsableAccount(boardId, request.toAccountId(),
+                current == null ? null : current.getToAccountId());
     }
 
     private Transfer requireTransfer(long boardId, long transferId) {

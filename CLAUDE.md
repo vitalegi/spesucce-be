@@ -47,9 +47,9 @@ Documentazione: [`docs/`](docs/README.md) (modello dati, flussi attesi, controll
 | Board | `POST/GET /boards`, `GET/PUT/DELETE /boards/{id}` (delete logica, purge dopo 30 gg all'avvio) | membri; modifica/cancella owner |
 | Inviti | `POST /boards/{id}/invites` (monouso, 7 gg), `POST /invites/{token}/accept` (404/410) | owner / autenticato |
 | Membri | `GET /boards/{id}/members`, `DELETE /boards/{id}/members/{userId}` | membri / owner |
-| Account | `GET/POST /boards/{id}/accounts`, `PUT/DELETE .../{accountId}` (409 se ha entry, trasferimenti o ricorrenze) | membri / owner |
+| Account | `GET/POST /boards/{id}/accounts`, `PUT/DELETE .../{accountId}` (409 se ha entry, trasferimenti o ricorrenze), `POST .../{accountId}/close` `{closedAt?}` / `reopen` | membri / owner |
 | Preferito | `GET/PUT /boards/{id}/favourite-account` (`{accountId}`, null = nessuno) | membri |
-| Categorie | `GET/POST /boards/{id}/categories`, `PUT` (solo nome) `/DELETE` (409 se ha entry) | membri / owner |
+| Categorie | `GET/POST /boards/{id}/categories`, `PUT` (solo nome) `/DELETE` (409 se ha entry), `POST .../{categoryId}/archive` / `restore` | membri / owner |
 | Tag | `GET/POST /boards/{id}/tags`, `PUT/DELETE .../{tagId}` | membri / owner |
 | Entry | `GET /boards/{id}/entries` (search, tagIds, accountId, categoryId, from, to, sort=date/amount/description/tag, dir, page, size), `POST`, `GET/PUT/DELETE .../{entryId}` | membri |
 | Trasferimenti | `GET /boards/{id}/transfers` (accountId, from, to, page, size), `POST`, `GET/PUT/DELETE .../{transferId}` | membri |
@@ -61,7 +61,7 @@ Documentazione: [`docs/`](docs/README.md) (modello dati, flussi attesi, controll
 | CSV | `GET /boards/{id}/export/entries\|transfers` (membri), `POST .../import/entries\|transfers\|cosucce\|budget-buddy` (owner, atomico, 400 con `errors`) | membri / owner |
 | Bulk | `POST /boards/{id}/entries/bulk-delete` `{entryIds}`, `bulk-update` `{entryIds, accountId?, categoryId?}` (atomiche) | membri |
 
-Convenzioni: chi non e' membro riceve 404; un member su azioni da owner 403; duplicati 409; importi `NUMERIC(19,6)`
+Convenzioni: account chiusi e categorie archiviate non si usano in operazioni nuove (409); chi non e' membro riceve 404; un member su azioni da owner 403; duplicati 409; importi `NUMERIC(19,6)`
 positivi (il segno dipende dal tipo di categoria).
 
 ## Test

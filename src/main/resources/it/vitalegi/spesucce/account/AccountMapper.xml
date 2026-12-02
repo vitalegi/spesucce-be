@@ -24,6 +24,14 @@
         DELETE FROM account WHERE id = #{accountId} AND board_id = #{boardId}
     </delete>
 
+    <update id="setClosedAt">
+        UPDATE account SET closed_at = #{closedAt} WHERE id = #{accountId} AND board_id = #{boardId}
+    </update>
+
+    <delete id="deleteFavouritesOf">
+        DELETE FROM favourite_account WHERE account_id = #{accountId}
+    </delete>
+
     <select id="findFavourite" resultType="java.lang.Long">
         SELECT account_id FROM favourite_account WHERE board_id = #{boardId} AND user_id = #{userId}
     </select>

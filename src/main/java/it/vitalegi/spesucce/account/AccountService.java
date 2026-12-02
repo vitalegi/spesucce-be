@@ -15,6 +15,7 @@ import jakarta.ws.rs.ClientErrorException;
 import jakarta.ws.rs.NotFoundException;
 import jakarta.ws.rs.core.Response;
 
+import java.time.LocalDate;
 import java.util.List;
 
 @RequestScoped
@@ -77,6 +78,36 @@ public class AccountService {
         audit.log(boardId, AuditEntityType.ACCOUNT, accountId, AuditAction.DELETE, account);
     }
 
+    /**
+     * Chiude l'account dalla data indicata (default oggi): non si potra' usare in operazioni nuove e non e' piu' il
+     * preferito di nessuno. Rifiutata (409) se ha ricorrenze che generano ancora occorrenze dopo la chiusura.
+     */
+    @Transactional
+    public Account close(long boardId, long accountId, CloseAccountRequest request) {
+        access.requireOwner(boardId);
+        requireAccount(boardId, accountId);
+        LocalDate closedAt = request == null || request.closedAt() == null ? LocalDate.now() : request.closedAt();
+        if (recurrenceMapper.existsActiveForAccountAfter(accountId, closedAt)) {
+            throw new ClientErrorException("L'account ha ricorrenze attive dopo la data di chiusura: terminarle o"
+                    + " spostarle prima di chiuderlo", Response.Status.CONFLICT);
+        }
+        mapper.setClosedAt(boardId, accountId, closedAt);
+        mapper.deleteFavouritesOf(accountId);
+        Account account = mapper.find(boardId, accountId);
+        audit.log(boardId, AuditEntityType.ACCOUNT, accountId, AuditAction.UPDATE, account);
+        return account;
+    }
+
+    @Transactional
+    public Account reopen(long boardId, long accountId) {
+        access.requireOwner(boardId);
+        requireAccount(boardId, accountId);
+        mapper.setClosedAt(boardId, accountId, null);
+        Account account = mapper.find(boardId, accountId);
+        audit.log(boardId, AuditEntityType.ACCOUNT, accountId, AuditAction.UPDATE, account);
+        return account;
+    }
+
     public FavouriteAccountDto getFavourite(long boardId) {
         access.requireMember(boardId);
         return new FavouriteAccountDto(mapper.findFavourite(boardId, userService.currentId()));
@@ -89,10 +120,26 @@ public class AccountService {
         if (request == null || request.accountId() == null) {
             mapper.deleteFavourite(boardId, userId);
         } else {
-            requireAccount(boardId, request.accountId());
+            requireUsableAccount(boardId, request.accountId());
             mapper.upsertFavourite(boardId, userId, request.accountId());
         }
         return new FavouriteAccountDto(mapper.findFavourite(boardId, userId));
+    }
+
+    /** Account utilizzabile in un'operazione nuova: della board (404) e non chiuso (409). */
+    public Account requireUsableAccount(long boardId, long accountId) {
+        Account account = requireAccount(boardId, accountId);
+        if (account.getClosedAt() != null) {
+            throw new ClientErrorException("L'account " + account.getName() + " e' chiuso", Response.Status.CONFLICT);
+        }
+        return account;
+    }
+
+    /** Come {@link #requireUsableAccount}, ma un account gia' usato dall'elemento modificato resta ammesso. */
+    public Account requireUsableAccount(long boardId, long accountId, Long currentAccountId) {
+        return Long.valueOf(accountId).equals(currentAccountId)
+                ? requireAccount(boardId, accountId)
+                : requireUsableAccount(boardId, accountId);
     }
 
     /** Account della board, o 404 se non esiste o appartiene a un'altra board. */

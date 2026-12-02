@@ -73,7 +73,7 @@ public class EntryService {
     @Transactional
     public Entry create(long boardId, EntryRequest request) {
         access.requireMember(boardId);
-        validateReferences(boardId, request);
+        validateReferences(boardId, request, null);
         long entryId = mapper.insert(boardId, request.date(), request.accountId(), request.categoryId(),
                 request.amount(), request.trimmedDescription(), request.cashflowMonths(), userService.currentId());
         replaceTags(entryId, request.tagIdsOrEmpty());
@@ -85,8 +85,8 @@ public class EntryService {
     @Transactional
     public Entry update(long boardId, long entryId, EntryRequest request) {
         access.requireMember(boardId);
-        requireEntry(boardId, entryId);
-        validateReferences(boardId, request);
+        Entry current = requireEntry(boardId, entryId);
+        validateReferences(boardId, request, current);
         mapper.update(boardId, entryId, request.date(), request.accountId(), request.categoryId(),
                 request.amount(), request.trimmedDescription(), request.cashflowMonths(), userService.currentId());
         replaceTags(entryId, request.tagIdsOrEmpty());
@@ -122,10 +122,10 @@ public class EntryService {
         List<Long> ids = request.entryIds().stream().distinct().toList();
         requireAllInBoard(boardId, ids);
         if (request.accountId() != null) {
-            accountService.requireAccount(boardId, request.accountId());
+            accountService.requireUsableAccount(boardId, request.accountId());
         }
         if (request.categoryId() != null) {
-            categoryService.requireCategory(boardId, request.categoryId());
+            categoryService.requireUsableCategory(boardId, request.categoryId());
         }
         BulkResult result = new BulkResult(mapper.updateAll(boardId, ids, request.accountId(),
                 request.categoryId(), userService.currentId()));
@@ -140,9 +140,12 @@ public class EntryService {
         }
     }
 
-    private void validateReferences(long boardId, EntryRequest request) {
-        accountService.requireAccount(boardId, request.accountId());
-        categoryService.requireCategory(boardId, request.categoryId());
+    /** Account e categoria della board e utilizzabili; in modifica restano ammessi quelli gia' della entry. */
+    private void validateReferences(long boardId, EntryRequest request, Entry current) {
+        accountService.requireUsableAccount(boardId, request.accountId(),
+                current == null ? null : current.getAccountId());
+        categoryService.requireUsableCategory(boardId, request.categoryId(),
+                current == null ? null : current.getCategoryId());
         tagService.requireTags(boardId, request.tagIdsOrEmpty());
     }
 

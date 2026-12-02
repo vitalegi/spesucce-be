@@ -127,12 +127,14 @@
 
     <select id="balanceTrend" resultType="it.vitalegi.spesucce.stats.AccountBalance">
         WITH periods AS (
-          SELECT LEAST((p + ('1 ' || #{unit})::interval - interval '1 day')::date, #{to}::date) AS d
+          SELECT p::date AS p, LEAST((p + ('1 ' || #{unit})::interval - interval '1 day')::date, #{to}::date) AS d
           FROM <include refid="periods"/> AS p)
         SELECT periods.d AS date, a.id AS account_id,
         <include refid="balance"><property name="balanceDate" value="periods.d"/></include> AS balance
         FROM periods CROSS JOIN account a
         WHERE a.board_id = #{boardId}
+          -- un account chiuso si ferma al periodo che contiene la data di chiusura
+          AND (a.closed_at IS NULL OR a.closed_at &gt;= periods.p)
         ORDER BY periods.d, a.id
     </select>
 </mapper>
