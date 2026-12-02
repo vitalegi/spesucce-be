@@ -11,6 +11,9 @@ public interface CategoryMapper {
 
     long insert(@Param("boardId") long boardId, @Param("name") String name, @Param("type") CategoryType type);
 
+    int setArchived(@Param("boardId") long boardId, @Param("categoryId") long categoryId,
+                    @Param("archived") boolean archived);
+
     List<Category> findByBoard(@Param("boardId") long boardId);
 
     Category find(@Param("boardId") long boardId, @Param("categoryId") long categoryId);

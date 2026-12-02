@@ -65,7 +65,8 @@ Account della board, definito a mano. Può rappresentare:
 - un **conto** (Intesa, contanti, Directa…) nelle board personali, per sapere quale conto è stato usato;
 - una **persona** nelle board condivise, per sapere chi ha speso.
 
-L'account **non è legato a un utente**; un partecipante può avere più account. Ha un `initial_balance`
+L'account **non è legato a un utente**; un partecipante può avere più account. `closed_at` (data, opzionale) marca
+l'account come **chiuso** da quella data (BE-20): vedi [flows.md](flows.md#account-chiusi-e-categorie-archiviate). Ha un `initial_balance`
 (`NUMERIC(19,6)`, default 0). Il nome è univoco nella board senza distinzione di maiuscole
 (`account_board_name_uq` su `lower(name)`).
 
@@ -75,7 +76,8 @@ movimenti. Si azzera se l'account viene eliminato.
 
 ### `category`
 Categoria di tipo `INCOME` (entrata) o `EXPENSE` (uscita). Il nome è univoco per board **e tipo** (case-insensitive),
-quindi "Regali" può esistere sia come entrata sia come uscita. **Il tipo non si modifica** dopo la creazione: cambierebbe
+quindi "Regali" può esistere sia come entrata sia come uscita. `archived` (default `false`) marca la categoria come
+**archiviata** (BE-20). **Il tipo non si modifica** dopo la creazione: cambierebbe
 il significato di tutte le entry esistenti.
 
 ### `tag`
@@ -169,4 +171,4 @@ l'`UPDATE` della serie chiusa e il `CREATE` della nuova.
 
 ## Evoluzioni previste
 
-- Archiviazione di account e categorie (BE-20), colore e icona (BE-21), nome visualizzato (BE-22).
+- Colore e icona (BE-21), nome visualizzato (BE-22).

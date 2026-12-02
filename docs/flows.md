@@ -75,6 +75,26 @@ sequenceDiagram
   rinomina soltanto. Cancellazione rifiutata (409) se ha entry.
 - **Tag** (`/boards/{id}/tags`, gestione owner): cancellarlo lo toglie dalle entry.
 
+## Account chiusi e categorie archiviate
+
+Un account non più usato (conto estinto) si **chiude** e una categoria si **archivia**, invece di eliminarli: restano
+nello storico, nei filtri, nell'elenco dei movimenti, nelle statistiche, negli obiettivi e nell'export.
+
+- `POST /boards/{id}/accounts/{accountId}/close` `{closedAt?}` (owner; senza data = oggi) e `.../reopen`;
+  `POST /boards/{id}/categories/{categoryId}/archive` e `.../restore` (owner). Rispondono con l'elemento aggiornato e
+  lasciano una riga nell'audit log.
+- La chiusura è **rifiutata (409)** se l'account ha ricorrenze che generano ancora occorrenze dopo la data di
+  chiusura (senza fine o con fine successiva): prima vanno terminate o spostate.
+- Alla chiusura l'account smette di essere il **preferito** di chiunque l'avesse scelto; non può tornare preferito
+  finché è chiuso (409).
+- **Operazioni nuove** con un account chiuso o una categoria archiviata sono rifiutate con **409**: nuove entry,
+  trasferimenti, ricorrenze, spostamenti in blocco (`bulk-update`). In **modifica** restano ammessi l'account e la
+  categoria già usati dall'elemento (si può correggere un vecchio movimento senza cambiarne l'account); passare a un
+  account chiuso o a una categoria archiviata è rifiutato. L'**import CSV** risponde 400 con le righe che li nominano.
+- Le quote degli obiettivi e il saldo cumulato restano invariati.
+- **Andamento del saldo** (`stats/balance-trend`): la linea di un account chiuso si ferma al periodo che contiene la
+  data di chiusura.
+
 ## Movimenti (entry)
 
 ### Inserimento e modifica

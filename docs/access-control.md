@@ -10,7 +10,7 @@ L'utente è identificato dal `sub` del token Cognito (o, solo nella sandbox, dal
 | Vedere board, membri, anagrafiche, movimenti | ✅ | ✅ | 404 |
 | Modificare / cancellare la board | ✅ | 403 | 404 |
 | Creare inviti, rimuovere membri | ✅ | 403 | 404 |
-| Gestire account, categorie, tag | ✅ | 403 | 404 |
+| Gestire account, categorie, tag (anche chiudere/riaprire account, archiviare/ripristinare categorie) | ✅ | 403 | 404 |
 | Gestire gli obiettivi | ✅ | 403 | 404 |
 | Vedere gli obiettivi e il loro stato | ✅ | ✅ | 404 |
 | Scegliere il proprio account preferito | ✅ | ✅ | 404 |
@@ -34,5 +34,5 @@ Lo stesso vale per elementi di un'altra board usati in una richiesta (account, c
 | 401 | utente non autenticato |
 | 403 | azione riservata all'owner |
 | 404 | board / elemento inesistente o non accessibile; token d'invito sconosciuto |
-| 409 | nome duplicato; cancellazione di account o categoria con movimenti o ricorrenze; rimozione dell'owner; obiettivo di default doppio o intervallo sovrapposto nello stesso ambito |
+| 409 | account chiuso o categoria archiviata in un'operazione nuova o come preferito; chiusura di un account con ricorrenze attive dopo la data; nome duplicato; cancellazione di account o categoria con movimenti o ricorrenze; rimozione dell'owner; obiettivo di default doppio o intervallo sovrapposto nello stesso ambito |
 | 410 | invito scaduto o già usato |
