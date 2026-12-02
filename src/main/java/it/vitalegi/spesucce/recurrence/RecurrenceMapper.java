@@ -13,7 +13,7 @@ import java.util.Collection;
 import java.util.List;
 
 /**
- * Query semplici in annotazione; quelle complesse in
+ * Query statiche in annotazione; SQL dinamico e frammenti condivisi in
  * {@code src/main/resources/it/vitalegi/spesucce/recurrence/RecurrenceMapper.xml}, che definisce anche i frammenti
  * {@code occurrences} e {@code allEntries} usati da entry, statistiche e obiettivi.
  */

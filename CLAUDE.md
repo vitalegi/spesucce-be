@@ -11,12 +11,13 @@ Documentazione: [`docs/`](docs/README.md) (modello dati, flussi attesi, controll
 - Quarkus 4.0, Java 21, Maven wrapper (`./mvnw`); JSON con Jackson 3 (`tools.jackson.*`, annotazioni ancora in
   `com.fasterxml.jackson.annotation`)
 - PostgreSQL 18, Flyway (`src/main/resources/db/migration`, versioni `V<x.y.z>__descrizione.sql`)
-- MyBatis (`quarkus-mybatis`), `map-underscore-to-camel-case` attivo. **Query semplici in annotazione**
-  (`@Select`/`@Insert`/`@Update`/`@Delete` con text block sull'interfaccia `it/vitalegi/spesucce/<dominio>/XMapper.java`),
-  **query complesse in XML** in `src/main/resources/it/vitalegi/spesucce/<dominio>/XMapper.xml` (caricato da MyBatis per
-  convenzione). Complessa = SQL dinamico (`<if>`, `<foreach>`, `<choose>`, `<where>`), frammenti `<sql>`/`<include>`,
-  CTE o piu' di ~6 righe; lo stesso statement mai in entrambi. Niente provider Java. Un `@Select` che non usa il
-  risultato (es. `FOR UPDATE`) dichiara comunque un tipo di ritorno.
+- MyBatis (`quarkus-mybatis`), `map-underscore-to-camel-case` attivo, stesso criterio di pathfinder: **query statiche
+  in annotazione** (`@Select`/`@Insert`/`@Update`/`@Delete`, text block anche per quelle lunghe) sull'interfaccia
+  `it/vitalegi/spesucce/<dominio>/XMapper.java`; **solo l'SQL dinamico** (`<if>`, `<foreach>`, `<choose>`, `<where>`,
+  `<bind>`) **in XML** in `src/main/resources/it/vitalegi/spesucce/<dominio>/XMapper.xml` (caricato per convenzione).
+  In XML restano anche gli statement che usano frammenti `<sql>`/`<include>` condivisi (es. `allEntries`, colonne),
+  per non duplicarli. Lo stesso statement mai in entrambi; niente provider Java. Un `@Select` che non usa il risultato
+  (es. `FOR UPDATE`) dichiara comunque un tipo di ritorno.
 - Parametri: sempre `#{...}` (bind JDBC). `${...}` solo per testo SQL interno: proprieta' di `<include>` o valori da
   whitelist (es. `EntrySort`), mai input dell'utente.
 - Codice organizzato per dominio (`account`, `board`, `entry`, `stats`, ...): resource, service, mapper e DTO insieme.
