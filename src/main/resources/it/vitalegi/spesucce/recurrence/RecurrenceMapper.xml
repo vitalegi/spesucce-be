@@ -68,55 +68,15 @@
         ORDER BY e.entry_date, e.recurrence_id
     </select>
 
-    <select id="insert" resultType="long">
-        INSERT INTO recurrence (board_id, frequency, start_date, end_date, account_id, category_id, amount,
-                                description, created_by, updated_by)
-        VALUES (#{boardId}, #{frequency}, #{startDate}, #{endDate}, #{accountId}, #{categoryId}, #{amount},
-                #{description}, #{userId}, #{userId})
-        RETURNING id
-    </select>
-
-    <update id="update">
-        UPDATE recurrence SET frequency = #{frequency}, start_date = #{startDate}, end_date = #{endDate},
-          account_id = #{accountId}, category_id = #{categoryId}, amount = #{amount}, description = #{description},
-          updated_by = #{userId}, updated_at = now()
-        WHERE board_id = #{boardId} AND id = #{recurrenceId}
-    </update>
-
-    <update id="updateEndDate">
-        UPDATE recurrence SET end_date = #{endDate}, updated_by = #{userId}, updated_at = now()
-        WHERE board_id = #{boardId} AND id = #{recurrenceId}
-    </update>
-
-    <delete id="delete">
-        DELETE FROM recurrence WHERE board_id = #{boardId} AND id = #{recurrenceId}
-    </delete>
-
     <select id="findTags" resultType="it.vitalegi.spesucce.recurrence.RecurrenceTag">
         SELECT recurrence_id, tag_id FROM recurrence_tag WHERE recurrence_id IN
         <foreach item="id" collection="recurrenceIds" open="(" separator="," close=")">#{id}</foreach>
         ORDER BY recurrence_id, tag_id
     </select>
 
-    <delete id="deleteTags">
-        DELETE FROM recurrence_tag WHERE recurrence_id = #{recurrenceId}
-    </delete>
-
     <insert id="insertTags">
         INSERT INTO recurrence_tag (recurrence_id, tag_id) VALUES
         <foreach item="t" collection="tagIds" separator=",">(#{recurrenceId}, #{t})</foreach>
     </insert>
 
-    <select id="existsForAccount" resultType="boolean">
-        SELECT EXISTS (SELECT 1 FROM recurrence WHERE account_id = #{accountId})
-    </select>
-
-    <select id="existsActiveForAccountAfter" resultType="boolean">
-        SELECT EXISTS (SELECT 1 FROM recurrence
-                       WHERE account_id = #{accountId} AND (end_date IS NULL OR end_date &gt; #{date}))
-    </select>
-
-    <select id="existsForCategory" resultType="boolean">
-        SELECT EXISTS (SELECT 1 FROM recurrence WHERE category_id = #{categoryId})
-    </select>
 </mapper>
