@@ -34,11 +34,24 @@ memorizzato per la durata della richiesta. `GET /users/me` restituisce l'utente.
 
 ## Ciclo di vita della board
 
-1. `POST /boards {name, currency}`: crea la board e l'utente ne diventa **owner** (stessa transazione).
-2. `GET /boards`: board non cancellate di cui l'utente è membro, con il suo ruolo.
-3. `PUT /boards/{id}` (owner): nome e valuta.
+1. `POST /boards {name, currency, features?: {goals}}`: crea la board e l'utente ne diventa **owner** (stessa
+   transazione). Senza `features` tutte le funzionalità opzionali sono abilitate.
+2. `GET /boards`: board non cancellate di cui l'utente è membro, con il suo ruolo e `features`.
+3. `PUT /boards/{id}` (owner): nome e valuta (le funzionalità non cambiano).
 4. `DELETE /boards/{id}` (owner): **cancellazione logica**; la board sparisce per tutti.
 5. All'avvio dell'applicazione le board cancellate da più di 30 giorni vengono eliminate con tutti i dati.
+
+### Funzionalità della board
+
+Movimenti, ricorrenze e trasferimenti sono sempre attivi; gli **obiettivi** sono opzionali (`features.goals`).
+
+- `PUT /boards/{id}/features {goals, confirmDataLoss?}` (owner) restituisce la board aggiornata.
+- Abilitare non richiede conferme. Disabilitare una funzionalità **senza dati** neanche.
+- Disabilitare gli obiettivi quando ne esistono: senza `confirmDataLoss: true` risponde **409** con
+  `{message, goals: <quanti verrebbero cancellati>}` e non cambia nulla; con la conferma cancella tutti gli
+  obiettivi (audit `GOAL DELETE` per ciascuno) e disabilita la funzionalità nella stessa transazione.
+- Con gli obiettivi disabilitati tutti gli endpoint `/boards/{id}/goals/**` rispondono **404**, per owner e member.
+- Ogni modifica è registrata nell'audit log (`BOARD UPDATE`).
 
 ## Inviti e membri
 

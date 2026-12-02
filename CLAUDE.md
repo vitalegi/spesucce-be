@@ -44,7 +44,7 @@ Documentazione: [`docs/`](docs/README.md) (modello dati, flussi attesi, controll
 | Risorsa | Endpoint | Chi |
 |---|---|---|
 | Utente | `GET /users/me` (creato al primo accesso) | autenticato |
-| Board | `POST/GET /boards`, `GET/PUT/DELETE /boards/{id}` (delete logica, purge dopo 30 gg all'avvio) | membri; modifica/cancella owner |
+| Board | `POST/GET /boards` (`features: {goals}`), `GET/PUT/DELETE /boards/{id}` (delete logica, purge dopo 30 gg all'avvio), `PUT .../features` `{goals, confirmDataLoss?}` (409 con conteggio se ci sono dati) | membri; modifica/cancella owner |
 | Inviti | `POST /boards/{id}/invites` (monouso, 7 gg), `POST /invites/{token}/accept` (404/410) | owner / autenticato |
 | Membri | `GET /boards/{id}/members`, `DELETE /boards/{id}/members/{userId}` | membri / owner |
 | Account | `GET/POST /boards/{id}/accounts`, `PUT/DELETE .../{accountId}` (409 se ha entry, trasferimenti o ricorrenze), `POST .../{accountId}/close` `{closedAt?}` / `reopen` | membri / owner |
@@ -54,7 +54,7 @@ Documentazione: [`docs/`](docs/README.md) (modello dati, flussi attesi, controll
 | Entry | `GET /boards/{id}/entries` (search, tagIds, accountId, categoryId, from, to, sort=date/amount/description/tag, dir, page, size), `POST`, `GET/PUT/DELETE .../{entryId}` | membri |
 | Trasferimenti | `GET /boards/{id}/transfers` (accountId, from, to, page, size), `POST`, `GET/PUT/DELETE .../{transferId}` | membri |
 | Statistiche | `GET /boards/{id}/balances?date`, `GET .../stats/summary?from&to`, `.../stats/trend?from&to&granularity&groupBy`, `.../stats/balance-trend?from&to&granularity` | membri |
-| Obiettivi | `GET/POST /boards/{id}/goals`, `GET/PUT/DELETE .../{goalId}`, `GET .../goals/applicable?date&categoryId` (204 se nessuno), `GET .../goals/status?from&to` (periodo + cumulato) | membri / owner |
+| Obiettivi | `GET/POST /boards/{id}/goals`, `GET/PUT/DELETE .../{goalId}`, `GET .../goals/applicable?date&categoryId` (204 se nessuno), `GET .../goals/status?from&to` (periodo + cumulato); 404 se disabilitati sulla board | membri / owner |
 | Ricorrenze | `GET/POST /boards/{id}/recurrences`, `GET/PUT/DELETE .../{recurrenceId}` (`?scope=ALL\|FUTURE&from`), `GET .../recurrences/occurrences?from&to`; le occorrenze compaiono in entry, saldi, statistiche e obiettivi | membri |
 | Cashflow | `GET /boards/{id}/cashflow?from&to&groupBy=NONE\|CATEGORY` (entry con `cashflowMonths` spalmate su N mesi) | membri |
 | Audit log | `GET /boards/{id}/audit?entityType&entityId&action&page&size` (scritto da tutti i service, `AuditService.log`) | membri |
