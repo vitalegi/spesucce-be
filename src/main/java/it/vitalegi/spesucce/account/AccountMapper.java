@@ -22,6 +22,12 @@ public interface AccountMapper {
 
     int delete(@Param("boardId") long boardId, @Param("accountId") long accountId);
 
+    int setClosedAt(@Param("boardId") long boardId, @Param("accountId") long accountId,
+                    @Param("closedAt") java.time.LocalDate closedAt);
+
+    /** Toglie l'account dai preferiti di tutti gli utenti. */
+    void deleteFavouritesOf(@Param("accountId") long accountId);
+
     Long findFavourite(@Param("boardId") long boardId, @Param("userId") long userId);
 
     void upsertFavourite(@Param("boardId") long boardId, @Param("userId") long userId,

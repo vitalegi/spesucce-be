@@ -48,5 +48,8 @@ public interface RecurrenceMapper {
 
     boolean existsForAccount(@Param("accountId") long accountId);
 
+    /** Ricorrenze dell'account che generano ancora occorrenze dopo la data (senza fine o con fine successiva). */
+    boolean existsActiveForAccountAfter(@Param("accountId") long accountId, @Param("date") LocalDate date);
+
     boolean existsForCategory(@Param("categoryId") long categoryId);
 }

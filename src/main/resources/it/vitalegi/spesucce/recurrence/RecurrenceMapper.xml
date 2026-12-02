@@ -111,6 +111,11 @@
         SELECT EXISTS (SELECT 1 FROM recurrence WHERE account_id = #{accountId})
     </select>
 
+    <select id="existsActiveForAccountAfter" resultType="boolean">
+        SELECT EXISTS (SELECT 1 FROM recurrence
+                       WHERE account_id = #{accountId} AND (end_date IS NULL OR end_date &gt; #{date}))
+    </select>
+
     <select id="existsForCategory" resultType="boolean">
         SELECT EXISTS (SELECT 1 FROM recurrence WHERE category_id = #{categoryId})
     </select>
