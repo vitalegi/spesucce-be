@@ -103,6 +103,10 @@
         ORDER BY g.id, a.id
     </select>
 
+    <select id="lockBoard" resultType="long">
+        SELECT id FROM board WHERE id = #{boardId} FOR UPDATE
+    </select>
+
     <select id="existsConflict" resultType="boolean">
         SELECT EXISTS (
           SELECT 1 FROM goal g
@@ -116,4 +120,26 @@
         )
     </select>
 
+    <select id="insert" resultType="long">
+        INSERT INTO goal (board_id, category_id, valid_from, valid_to)
+        VALUES (#{boardId}, #{categoryId}, #{from}, #{to})
+        RETURNING id
+    </select>
+
+    <update id="update">
+        UPDATE goal SET category_id = #{categoryId}, valid_from = #{from}, valid_to = #{to}
+        WHERE board_id = #{boardId} AND id = #{goalId}
+    </update>
+
+    <delete id="delete">
+        DELETE FROM goal WHERE board_id = #{boardId} AND id = #{goalId}
+    </delete>
+
+    <delete id="deleteShares">
+        DELETE FROM goal_share WHERE goal_id = #{goalId}
+    </delete>
+
+    <insert id="insertShare">
+        INSERT INTO goal_share (goal_id, account_id, percentage) VALUES (#{goalId}, #{accountId}, #{percentage})
+    </insert>
 </mapper>

@@ -1,7 +1,7 @@
 package it.vitalegi.spesucce.csv;
 
-import tools.jackson.core.JacksonException;
-import tools.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import it.vitalegi.spesucce.category.CategoryType;
 
 import java.math.BigDecimal;
@@ -45,7 +45,7 @@ public final class BudgetBuddyFormat extends ImportFormat {
         BudgetBuddyBackup backup;
         try {
             backup = JSON.readValue(text, BudgetBuddyBackup.class);
-        } catch (JacksonException e) {
+        } catch (JsonProcessingException e) {
             return new ParsedImport(List.of(), List.of(),
                     List.of(new LineMessage(0, "JSON non valido: " + e.getOriginalMessage())));
         }

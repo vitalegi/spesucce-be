@@ -73,7 +73,7 @@ public class EntryService {
     @Transactional
     public Entry create(long boardId, EntryRequest request) {
         access.requireMember(boardId);
-        validateReferences(boardId, request, null);
+        validateReferences(boardId, request);
         long entryId = mapper.insert(boardId, request.date(), request.accountId(), request.categoryId(),
                 request.amount(), request.trimmedDescription(), request.cashflowMonths(), userService.currentId());
         replaceTags(entryId, request.tagIdsOrEmpty());
@@ -85,8 +85,8 @@ public class EntryService {
     @Transactional
     public Entry update(long boardId, long entryId, EntryRequest request) {
         access.requireMember(boardId);
-        Entry current = requireEntry(boardId, entryId);
-        validateReferences(boardId, request, current);
+        requireEntry(boardId, entryId);
+        validateReferences(boardId, request);
         mapper.update(boardId, entryId, request.date(), request.accountId(), request.categoryId(),
                 request.amount(), request.trimmedDescription(), request.cashflowMonths(), userService.currentId());
         replaceTags(entryId, request.tagIdsOrEmpty());
@@ -115,32 +115,20 @@ public class EntryService {
         return result;
     }
 
-    /**
-     * Modifica tutte le entry indicate, oppure nessuna: account, categoria, descrizione, tag aggiunti e tolti (gli altri
-     * tag di ciascuna entry restano).
-     */
+    /** Cambia account e/o categoria di tutte le entry indicate, oppure di nessuna. */
     @Transactional
     public BulkResult bulkUpdate(long boardId, BulkUpdateRequest request) {
         access.requireMember(boardId);
         List<Long> ids = request.entryIds().stream().distinct().toList();
         requireAllInBoard(boardId, ids);
         if (request.accountId() != null) {
-            accountService.requireUsableAccount(boardId, request.accountId());
+            accountService.requireAccount(boardId, request.accountId());
         }
         if (request.categoryId() != null) {
-            categoryService.requireUsableCategory(boardId, request.categoryId());
+            categoryService.requireCategory(boardId, request.categoryId());
         }
-        tagService.requireTags(boardId, request.addTagIdsOrEmpty());
-        tagService.requireTags(boardId, request.removeTagIdsOrEmpty());
         BulkResult result = new BulkResult(mapper.updateAll(boardId, ids, request.accountId(),
-                request.categoryId(), request.changesDescription(), request.trimmedDescription(),
-                userService.currentId()));
-        if (!request.addTagIdsOrEmpty().isEmpty()) {
-            mapper.addTagsToAll(ids, request.addTagIdsOrEmpty());
-        }
-        if (!request.removeTagIdsOrEmpty().isEmpty()) {
-            mapper.removeTagsFromAll(ids, request.removeTagIdsOrEmpty());
-        }
+                request.categoryId(), userService.currentId()));
         ids.forEach(id -> audit.log(boardId, AuditEntityType.ENTRY, id, AuditAction.UPDATE,
                 requireEntry(boardId, id)));
         return result;
@@ -152,12 +140,9 @@ public class EntryService {
         }
     }
 
-    /** Account e categoria della board e utilizzabili; in modifica restano ammessi quelli gia' della entry. */
-    private void validateReferences(long boardId, EntryRequest request, Entry current) {
-        accountService.requireUsableAccount(boardId, request.accountId(),
-                current == null ? null : current.getAccountId());
-        categoryService.requireUsableCategory(boardId, request.categoryId(),
-                current == null ? null : current.getCategoryId());
+    private void validateReferences(long boardId, EntryRequest request) {
+        accountService.requireAccount(boardId, request.accountId());
+        categoryService.requireCategory(boardId, request.categoryId());
         tagService.requireTags(boardId, request.tagIdsOrEmpty());
     }
 

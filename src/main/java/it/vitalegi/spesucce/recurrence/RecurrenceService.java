@@ -77,7 +77,7 @@ public class RecurrenceService {
     @Transactional
     public Recurrence create(long boardId, RecurrenceRequest request) {
         access.requireMember(boardId);
-        validateReferences(boardId, request, null);
+        validateReferences(boardId, request);
         long id = insert(boardId, request, request.startDate());
         return logged(boardId, id, AuditAction.CREATE);
     }
@@ -92,7 +92,7 @@ public class RecurrenceService {
                              RecurrenceRequest request) {
         access.requireMember(boardId);
         Recurrence current = requireRecurrence(boardId, recurrenceId);
-        validateReferences(boardId, request, current);
+        validateReferences(boardId, request);
         if (splits(current, scope, from)) {
             if (request.endDate() != null && request.endDate().isBefore(from)) {
                 throw new BadRequestException("endDate precedente all'occorrenza modificata");
@@ -147,12 +147,9 @@ public class RecurrenceService {
         return id;
     }
 
-    /** Account e categoria della board e utilizzabili; in modifica restano ammessi quelli gia' della serie. */
-    private void validateReferences(long boardId, RecurrenceRequest request, Recurrence current) {
-        accountService.requireUsableAccount(boardId, request.accountId(),
-                current == null ? null : current.getAccountId());
-        categoryService.requireUsableCategory(boardId, request.categoryId(),
-                current == null ? null : current.getCategoryId());
+    private void validateReferences(long boardId, RecurrenceRequest request) {
+        accountService.requireAccount(boardId, request.accountId());
+        categoryService.requireCategory(boardId, request.categoryId());
         tagService.requireTags(boardId, request.tagIdsOrEmpty());
     }
 

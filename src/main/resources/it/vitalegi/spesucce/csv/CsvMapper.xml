@@ -15,4 +15,12 @@
         ORDER BY e.entry_date, e.id
     </select>
 
+    <select id="exportTransfers" resultType="it.vitalegi.spesucce.csv.TransferExportRow">
+        SELECT t.transfer_date AS date, fa.name AS from_account, ta.name AS to_account, t.amount, t.description
+        FROM transfer t
+        JOIN account fa ON fa.id = t.from_account_id
+        JOIN account ta ON ta.id = t.to_account_id
+        WHERE t.board_id = #{boardId}
+        ORDER BY t.transfer_date, t.id
+    </select>
 </mapper>

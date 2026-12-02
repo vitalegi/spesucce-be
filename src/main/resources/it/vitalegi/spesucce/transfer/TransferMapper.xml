@@ -34,4 +34,25 @@
         WHERE t.board_id = #{boardId} AND t.id = #{transferId}
     </select>
 
+    <select id="insert" resultType="long">
+        INSERT INTO transfer (board_id, transfer_date, from_account_id, to_account_id, amount, description,
+                              created_by, updated_by)
+        VALUES (#{boardId}, #{date}, #{fromAccountId}, #{toAccountId}, #{amount}, #{description}, #{userId}, #{userId})
+        RETURNING id
+    </select>
+
+    <update id="update">
+        UPDATE transfer SET transfer_date = #{date}, from_account_id = #{fromAccountId},
+          to_account_id = #{toAccountId}, amount = #{amount}, description = #{description},
+          updated_by = #{userId}, updated_at = now()
+        WHERE board_id = #{boardId} AND id = #{transferId}
+    </update>
+
+    <delete id="delete">
+        DELETE FROM transfer WHERE board_id = #{boardId} AND id = #{transferId}
+    </delete>
+
+    <select id="existsForAccount" resultType="boolean">
+        SELECT EXISTS (SELECT 1 FROM transfer WHERE from_account_id = #{accountId} OR to_account_id = #{accountId})
+    </select>
 </mapper>

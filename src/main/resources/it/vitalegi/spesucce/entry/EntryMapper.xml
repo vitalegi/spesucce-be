@@ -64,10 +64,32 @@
         WHERE e.id = #{entryId}
     </select>
 
+    <select id="insert" resultType="long">
+        INSERT INTO entry (board_id, entry_date, account_id, category_id, amount, description, cashflow_months,
+                           created_by, updated_by)
+        VALUES (#{boardId}, #{date}, #{accountId}, #{categoryId}, #{amount}, #{description}, #{cashflowMonths},
+                #{userId}, #{userId})
+        RETURNING id
+    </select>
+
+    <update id="update">
+        UPDATE entry SET entry_date = #{date}, account_id = #{accountId}, category_id = #{categoryId},
+          amount = #{amount}, description = #{description}, cashflow_months = #{cashflowMonths}, updated_by = #{userId}, updated_at = now()
+        WHERE board_id = #{boardId} AND id = #{entryId}
+    </update>
+
+    <delete id="delete">
+        DELETE FROM entry WHERE board_id = #{boardId} AND id = #{entryId}
+    </delete>
+
     <select id="findTags" resultType="it.vitalegi.spesucce.entry.EntryTag">
         SELECT entry_id, tag_id FROM entry_tag WHERE entry_id IN <include refid="entryIds"/>
         ORDER BY entry_id, tag_id
     </select>
+
+    <delete id="deleteTags">
+        DELETE FROM entry_tag WHERE entry_id = #{entryId}
+    </delete>
 
     <insert id="insertTags">
         INSERT INTO entry_tag (entry_id, tag_id) VALUES
@@ -86,20 +108,14 @@
         UPDATE entry SET updated_by = #{userId}, updated_at = now()
         <if test="accountId != null">, account_id = #{accountId}</if>
         <if test="categoryId != null">, category_id = #{categoryId}</if>
-        <if test="changeDescription">, description = #{description}</if>
         WHERE board_id = #{boardId} AND id IN <include refid="entryIds"/>
     </update>
 
-    <insert id="addTagsToAll">
-        INSERT INTO entry_tag (entry_id, tag_id)
-        SELECT e, t FROM unnest(ARRAY[<foreach item="id" collection="entryIds" separator=",">#{id}</foreach>]::bigint[]) AS e
-        CROSS JOIN unnest(ARRAY[<foreach item="t" collection="tagIds" separator=",">#{t}</foreach>]::bigint[]) AS t
-        ON CONFLICT (entry_id, tag_id) DO NOTHING
-    </insert>
+    <select id="existsForAccount" resultType="boolean">
+        SELECT EXISTS (SELECT 1 FROM entry WHERE account_id = #{accountId})
+    </select>
 
-    <delete id="removeTagsFromAll">
-        DELETE FROM entry_tag WHERE entry_id IN <include refid="entryIds"/>
-          AND tag_id IN <foreach item="t" collection="tagIds" open="(" separator="," close=")">#{t}</foreach>
-    </delete>
-
+    <select id="existsForCategory" resultType="boolean">
+        SELECT EXISTS (SELECT 1 FROM entry WHERE category_id = #{categoryId})
+    </select>
 </mapper>

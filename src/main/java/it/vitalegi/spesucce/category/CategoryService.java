@@ -68,33 +68,6 @@ public class CategoryService {
         audit.log(boardId, AuditEntityType.CATEGORY, categoryId, AuditAction.DELETE, category);
     }
 
-    @Transactional
-    public Category archive(long boardId, long categoryId, boolean archived) {
-        access.requireOwner(boardId);
-        requireCategory(boardId, categoryId);
-        mapper.setArchived(boardId, categoryId, archived);
-        Category category = mapper.find(boardId, categoryId);
-        audit.log(boardId, AuditEntityType.CATEGORY, categoryId, AuditAction.UPDATE, category);
-        return category;
-    }
-
-    /** Categoria utilizzabile in un'operazione nuova: della board (404) e non archiviata (409). */
-    public Category requireUsableCategory(long boardId, long categoryId) {
-        Category category = requireCategory(boardId, categoryId);
-        if (category.isArchived()) {
-            throw new ClientErrorException("La categoria " + category.getName() + " e' archiviata",
-                    Response.Status.CONFLICT);
-        }
-        return category;
-    }
-
-    /** Come {@link #requireUsableCategory}, ma la categoria gia' usata dall'elemento modificato resta ammessa. */
-    public Category requireUsableCategory(long boardId, long categoryId, Long currentCategoryId) {
-        return Long.valueOf(categoryId).equals(currentCategoryId)
-                ? requireCategory(boardId, categoryId)
-                : requireUsableCategory(boardId, categoryId);
-    }
-
     /** Categoria della board, o 404 se non esiste o appartiene a un'altra board. */
     public Category requireCategory(long boardId, long categoryId) {
         Category category = mapper.find(boardId, categoryId);

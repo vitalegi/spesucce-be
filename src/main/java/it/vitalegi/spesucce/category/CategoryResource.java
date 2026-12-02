@@ -42,18 +42,6 @@ public class CategoryResource {
         return service.rename(boardId, categoryId, request);
     }
 
-    @POST
-    @Path("/{categoryId}/archive")
-    public Category archive(@PathParam("boardId") long boardId, @PathParam("categoryId") long categoryId) {
-        return service.archive(boardId, categoryId, true);
-    }
-
-    @POST
-    @Path("/{categoryId}/restore")
-    public Category restore(@PathParam("boardId") long boardId, @PathParam("categoryId") long categoryId) {
-        return service.archive(boardId, categoryId, false);
-    }
-
     @DELETE
     @Path("/{categoryId}")
     public void delete(@PathParam("boardId") long boardId, @PathParam("categoryId") long categoryId) {

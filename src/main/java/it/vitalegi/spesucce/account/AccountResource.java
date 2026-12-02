@@ -50,19 +50,6 @@ public class AccountResource {
         service.delete(boardId, accountId);
     }
 
-    @POST
-    @Path("/accounts/{accountId}/close")
-    public Account close(@PathParam("boardId") long boardId, @PathParam("accountId") long accountId,
-                         CloseAccountRequest request) {
-        return service.close(boardId, accountId, request);
-    }
-
-    @POST
-    @Path("/accounts/{accountId}/reopen")
-    public Account reopen(@PathParam("boardId") long boardId, @PathParam("accountId") long accountId) {
-        return service.reopen(boardId, accountId);
-    }
-
     @GET
     @Path("/favourite-account")
     public FavouriteAccountDto getFavourite(@PathParam("boardId") long boardId) {

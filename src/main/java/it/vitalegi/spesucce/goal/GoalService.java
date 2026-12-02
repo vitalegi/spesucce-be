@@ -6,7 +6,6 @@ import it.vitalegi.spesucce.audit.AuditService;
 import it.vitalegi.spesucce.account.Account;
 import it.vitalegi.spesucce.account.AccountMapper;
 import it.vitalegi.spesucce.board.BoardAccess;
-import it.vitalegi.spesucce.board.BoardView;
 import it.vitalegi.spesucce.category.Category;
 import it.vitalegi.spesucce.category.CategoryService;
 import it.vitalegi.spesucce.category.CategoryType;
@@ -48,18 +47,18 @@ public class GoalService {
     AuditService audit;
 
     public List<Goal> list(long boardId) {
-        requireMember(boardId);
+        access.requireMember(boardId);
         return withShares(boardId, mapper.findByBoard(boardId));
     }
 
     public Goal get(long boardId, long goalId) {
-        requireMember(boardId);
+        access.requireMember(boardId);
         return requireGoal(boardId, goalId);
     }
 
     /** Obiettivo che vale alla data per la categoria indicata (o solo globale), null se nessuno. */
     public Goal applicable(long boardId, LocalDate date, Long categoryId) {
-        requireMember(boardId);
+        access.requireMember(boardId);
         if (date == null) {
             throw new BadRequestException("Data obbligatoria");
         }
@@ -69,7 +68,7 @@ public class GoalService {
 
     /** Stato del periodo (date opzionali) e saldo cumulato dall'inizio della board fino a {@code to}. */
     public GoalStatus status(long boardId, LocalDate from, LocalDate to) {
-        requireMember(boardId);
+        access.requireMember(boardId);
         if (from != null && to != null && from.isAfter(to)) {
             throw new BadRequestException("from successiva a to");
         }
@@ -79,7 +78,7 @@ public class GoalService {
 
     @Transactional
     public Goal create(long boardId, GoalRequest request) {
-        requireOwner(boardId);
+        access.requireOwner(boardId);
         validate(boardId, request, null);
         long id = mapper.insert(boardId, request.categoryId(), request.validFrom(), request.validTo());
         saveShares(id, request);
@@ -90,7 +89,7 @@ public class GoalService {
 
     @Transactional
     public Goal update(long boardId, long goalId, GoalRequest request) {
-        requireOwner(boardId);
+        access.requireOwner(boardId);
         requireGoal(boardId, goalId);
         validate(boardId, request, goalId);
         mapper.update(boardId, goalId, request.categoryId(), request.validFrom(), request.validTo());
@@ -103,41 +102,10 @@ public class GoalService {
 
     @Transactional
     public void delete(long boardId, long goalId) {
-        requireOwner(boardId);
+        access.requireOwner(boardId);
         Goal goal = requireGoal(boardId, goalId);
         mapper.delete(boardId, goalId);
         audit.log(boardId, AuditEntityType.GOAL, goalId, AuditAction.DELETE, goal);
-    }
-
-    /** Cancella tutti gli obiettivi della board (disattivazione della funzionalita', BE-24), con audit. */
-    @Transactional
-    public int deleteAll(long boardId) {
-        List<Goal> goals = withShares(boardId, mapper.findByBoard(boardId));
-        for (Goal goal : goals) {
-            mapper.delete(boardId, goal.getId());
-            audit.log(boardId, AuditEntityType.GOAL, goal.getId(), AuditAction.DELETE, goal);
-        }
-        return goals.size();
-    }
-
-    public int count(long boardId) {
-        return mapper.findByBoard(boardId).size();
-    }
-
-    /** Con gli obiettivi disabilitati sulla board, i loro endpoint rispondono 404. */
-    private BoardView requireMember(long boardId) {
-        return requireGoalsEnabled(access.requireMember(boardId));
-    }
-
-    private BoardView requireOwner(long boardId) {
-        return requireGoalsEnabled(access.requireOwner(boardId));
-    }
-
-    private static BoardView requireGoalsEnabled(BoardView board) {
-        if (!board.isGoalsEnabled()) {
-            throw new NotFoundException("Obiettivi non abilitati su questa board");
-        }
-        return board;
     }
 
     private void validate(long boardId, GoalRequest request, Long goalId) {

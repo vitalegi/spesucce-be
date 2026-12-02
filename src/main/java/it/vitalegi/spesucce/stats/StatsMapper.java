@@ -6,10 +6,7 @@ import org.apache.ibatis.annotations.Param;
 import java.time.LocalDate;
 import java.util.List;
 
-/**
- * Query semplici in annotazione; quelle complesse (SQL dinamico, CTE, frammenti) in
- * {@code src/main/resources/it/vitalegi/spesucce/stats/StatsMapper.xml}.
- */
+/** Query in {@code src/main/resources/it/vitalegi/spesucce/stats/StatsMapper.xml}. */
 @Mapper
 public interface StatsMapper {
 

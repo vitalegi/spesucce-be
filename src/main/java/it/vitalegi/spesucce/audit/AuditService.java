@@ -1,7 +1,7 @@
 package it.vitalegi.spesucce.audit;
 
-import tools.jackson.core.JacksonException;
-import tools.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import it.vitalegi.spesucce.board.BoardAccess;
 import it.vitalegi.spesucce.user.UserService;
 import jakarta.enterprise.context.RequestScoped;
@@ -46,7 +46,7 @@ public class AuditService {
     private String toJson(Object snapshot) {
         try {
             return json.writeValueAsString(snapshot);
-        } catch (JacksonException e) {
+        } catch (JsonProcessingException e) {
             throw new IllegalStateException("Istantanea non serializzabile per l'audit log", e);
         }
     }

@@ -1,6 +1,5 @@
 package it.vitalegi.spesucce.board;
 
-import com.fasterxml.jackson.annotation.JsonIgnore;
 import lombok.Data;
 
 import java.time.OffsetDateTime;
@@ -13,10 +12,4 @@ public class BoardView {
     private String currency;
     private BoardRole role;
     private OffsetDateTime createdAt;
-    @JsonIgnore
-    private boolean goalsEnabled;
-
-    public BoardFeatures getFeatures() {
-        return new BoardFeatures(goalsEnabled);
-    }
 }

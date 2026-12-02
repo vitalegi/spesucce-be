@@ -34,24 +34,11 @@ memorizzato per la durata della richiesta. `GET /users/me` restituisce l'utente.
 
 ## Ciclo di vita della board
 
-1. `POST /boards {name, currency, features?: {goals}}`: crea la board e l'utente ne diventa **owner** (stessa
-   transazione). Senza `features` tutte le funzionalità opzionali sono abilitate.
-2. `GET /boards`: board non cancellate di cui l'utente è membro, con il suo ruolo e `features`.
-3. `PUT /boards/{id}` (owner): nome e valuta (le funzionalità non cambiano).
+1. `POST /boards {name, currency}`: crea la board e l'utente ne diventa **owner** (stessa transazione).
+2. `GET /boards`: board non cancellate di cui l'utente è membro, con il suo ruolo.
+3. `PUT /boards/{id}` (owner): nome e valuta.
 4. `DELETE /boards/{id}` (owner): **cancellazione logica**; la board sparisce per tutti.
 5. All'avvio dell'applicazione le board cancellate da più di 30 giorni vengono eliminate con tutti i dati.
-
-### Funzionalità della board
-
-Movimenti, ricorrenze e trasferimenti sono sempre attivi; gli **obiettivi** sono opzionali (`features.goals`).
-
-- `PUT /boards/{id}/features {goals, confirmDataLoss?}` (owner) restituisce la board aggiornata.
-- Abilitare non richiede conferme. Disabilitare una funzionalità **senza dati** neanche.
-- Disabilitare gli obiettivi quando ne esistono: senza `confirmDataLoss: true` risponde **409** con
-  `{message, goals: <quanti verrebbero cancellati>}` e non cambia nulla; con la conferma cancella tutti gli
-  obiettivi (audit `GOAL DELETE` per ciascuno) e disabilita la funzionalità nella stessa transazione.
-- Con gli obiettivi disabilitati tutti gli endpoint `/boards/{id}/goals/**` rispondono **404**, per owner e member.
-- Ogni modifica è registrata nell'audit log (`BOARD UPDATE`).
 
 ## Inviti e membri
 
@@ -88,26 +75,6 @@ sequenceDiagram
   rinomina soltanto. Cancellazione rifiutata (409) se ha entry.
 - **Tag** (`/boards/{id}/tags`, gestione owner): cancellarlo lo toglie dalle entry.
 
-## Account chiusi e categorie archiviate
-
-Un account non più usato (conto estinto) si **chiude** e una categoria si **archivia**, invece di eliminarli: restano
-nello storico, nei filtri, nell'elenco dei movimenti, nelle statistiche, negli obiettivi e nell'export.
-
-- `POST /boards/{id}/accounts/{accountId}/close` `{closedAt?}` (owner; senza data = oggi) e `.../reopen`;
-  `POST /boards/{id}/categories/{categoryId}/archive` e `.../restore` (owner). Rispondono con l'elemento aggiornato e
-  lasciano una riga nell'audit log.
-- La chiusura è **rifiutata (409)** se l'account ha ricorrenze che generano ancora occorrenze dopo la data di
-  chiusura (senza fine o con fine successiva): prima vanno terminate o spostate.
-- Alla chiusura l'account smette di essere il **preferito** di chiunque l'avesse scelto; non può tornare preferito
-  finché è chiuso (409).
-- **Operazioni nuove** con un account chiuso o una categoria archiviata sono rifiutate con **409**: nuove entry,
-  trasferimenti, ricorrenze, spostamenti in blocco (`bulk-update`). In **modifica** restano ammessi l'account e la
-  categoria già usati dall'elemento (si può correggere un vecchio movimento senza cambiarne l'account); passare a un
-  account chiuso o a una categoria archiviata è rifiutato. L'**import CSV** risponde 400 con le righe che li nominano.
-- Le quote degli obiettivi e il saldo cumulato restano invariati.
-- **Andamento del saldo** (`stats/balance-trend`): la linea di un account chiuso si ferma al periodo che contiene la
-  data di chiusura.
-
 ## Movimenti (entry)
 
 ### Inserimento e modifica
@@ -134,11 +101,7 @@ Risposta: `{items, total, page, size}`. L'ordinamento arriva nell'SQL solo da un
 
 ### Operazioni in blocco
 - `POST /boards/{id}/entries/bulk-delete {entryIds}`
-- `POST /boards/{id}/entries/bulk-update {entryIds, accountId?, categoryId?, addTagIds?, removeTagIds?, description?}`
-  (almeno una modifica): account e categoria nuovi (utilizzabili, vedi account chiusi), tag da **aggiungere** (quelli
-  già presenti restano una volta sola) e da **togliere** (gli altri tag di ogni entry restano), descrizione uguale per
-  tutte (`null` o assente = invariata, stringa vuota = nessuna descrizione). Lo stesso tag in `addTagIds` e
-  `removeTagIds` → 400; tag di altre board → 404. Una riga di audit log per entry, con i valori aggiornati
+- `POST /boards/{id}/entries/bulk-update {entryIds, accountId?, categoryId?}` (almeno uno dei due)
 
 Sono **atomiche**: se anche una sola entry non appartiene alla board non cambia nulla (404). Da 1 a 500 entry.
 
