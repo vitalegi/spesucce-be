@@ -121,7 +121,11 @@ Risposta: `{items, total, page, size}`. L'ordinamento arriva nell'SQL solo da un
 
 ### Operazioni in blocco
 - `POST /boards/{id}/entries/bulk-delete {entryIds}`
-- `POST /boards/{id}/entries/bulk-update {entryIds, accountId?, categoryId?}` (almeno uno dei due)
+- `POST /boards/{id}/entries/bulk-update {entryIds, accountId?, categoryId?, addTagIds?, removeTagIds?, description?}`
+  (almeno una modifica): account e categoria nuovi (utilizzabili, vedi account chiusi), tag da **aggiungere** (quelli
+  già presenti restano una volta sola) e da **togliere** (gli altri tag di ogni entry restano), descrizione uguale per
+  tutte (`null` o assente = invariata, stringa vuota = nessuna descrizione). Lo stesso tag in `addTagIds` e
+  `removeTagIds` → 400; tag di altre board → 404. Una riga di audit log per entry, con i valori aggiornati
 
 Sono **atomiche**: se anche una sola entry non appartiene alla board non cambia nulla (404). Da 1 a 500 entry.
 

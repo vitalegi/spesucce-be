@@ -59,7 +59,7 @@ Documentazione: [`docs/`](docs/README.md) (modello dati, flussi attesi, controll
 | Cashflow | `GET /boards/{id}/cashflow?from&to&groupBy=NONE\|CATEGORY` (entry con `cashflowMonths` spalmate su N mesi) | membri |
 | Audit log | `GET /boards/{id}/audit?entityType&entityId&action&page&size` (scritto da tutti i service, `AuditService.log`) | membri |
 | CSV | `GET /boards/{id}/export/entries\|transfers` (membri), `POST .../import/entries\|transfers\|cosucce\|budget-buddy` (owner, atomico, 400 con `errors`) | membri / owner |
-| Bulk | `POST /boards/{id}/entries/bulk-delete` `{entryIds}`, `bulk-update` `{entryIds, accountId?, categoryId?}` (atomiche) | membri |
+| Bulk | `POST /boards/{id}/entries/bulk-delete` `{entryIds}`, `bulk-update` `{entryIds, accountId?, categoryId?, addTagIds?, removeTagIds?, description?}` (atomiche) | membri |
 
 Convenzioni: account chiusi e categorie archiviate non si usano in operazioni nuove (409); chi non e' membro riceve 404; un member su azioni da owner 403; duplicati 409; importi `NUMERIC(19,6)`
 positivi (il segno dipende dal tipo di categoria).
