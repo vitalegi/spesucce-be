@@ -43,7 +43,13 @@ public interface EntryMapper {
 
     int updateAll(@Param("boardId") long boardId, @Param("entryIds") Collection<Long> entryIds,
                   @Param("accountId") Long accountId, @Param("categoryId") Long categoryId,
+                  @Param("changeDescription") boolean changeDescription, @Param("description") String description,
                   @Param("userId") long userId);
+
+    /** Aggiunge i tag alle entry (quelli gia' presenti restano una volta sola). */
+    void addTagsToAll(@Param("entryIds") Collection<Long> entryIds, @Param("tagIds") Collection<Long> tagIds);
+
+    void removeTagsFromAll(@Param("entryIds") Collection<Long> entryIds, @Param("tagIds") Collection<Long> tagIds);
 
     boolean existsForAccount(@Param("accountId") long accountId);
 

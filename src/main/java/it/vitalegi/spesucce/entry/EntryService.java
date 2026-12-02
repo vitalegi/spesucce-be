@@ -115,7 +115,10 @@ public class EntryService {
         return result;
     }
 
-    /** Cambia account e/o categoria di tutte le entry indicate, oppure di nessuna. */
+    /**
+     * Modifica tutte le entry indicate, oppure nessuna: account, categoria, descrizione, tag aggiunti e tolti (gli altri
+     * tag di ciascuna entry restano).
+     */
     @Transactional
     public BulkResult bulkUpdate(long boardId, BulkUpdateRequest request) {
         access.requireMember(boardId);
@@ -127,8 +130,17 @@ public class EntryService {
         if (request.categoryId() != null) {
             categoryService.requireUsableCategory(boardId, request.categoryId());
         }
+        tagService.requireTags(boardId, request.addTagIdsOrEmpty());
+        tagService.requireTags(boardId, request.removeTagIdsOrEmpty());
         BulkResult result = new BulkResult(mapper.updateAll(boardId, ids, request.accountId(),
-                request.categoryId(), userService.currentId()));
+                request.categoryId(), request.changesDescription(), request.trimmedDescription(),
+                userService.currentId()));
+        if (!request.addTagIdsOrEmpty().isEmpty()) {
+            mapper.addTagsToAll(ids, request.addTagIdsOrEmpty());
+        }
+        if (!request.removeTagIdsOrEmpty().isEmpty()) {
+            mapper.removeTagsFromAll(ids, request.removeTagIdsOrEmpty());
+        }
         ids.forEach(id -> audit.log(boardId, AuditEntityType.ENTRY, id, AuditAction.UPDATE,
                 requireEntry(boardId, id)));
         return result;
