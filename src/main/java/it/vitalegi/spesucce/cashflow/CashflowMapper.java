@@ -6,7 +6,10 @@ import org.apache.ibatis.annotations.Param;
 import java.time.LocalDate;
 import java.util.List;
 
-/** Query in {@code src/main/resources/it/vitalegi/spesucce/cashflow/CashflowMapper.xml}. */
+/**
+ * Query semplici in annotazione; quelle complesse (SQL dinamico, CTE, frammenti) in
+ * {@code src/main/resources/it/vitalegi/spesucce/cashflow/CashflowMapper.xml}.
+ */
 @Mapper
 public interface CashflowMapper {
 
