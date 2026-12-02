@@ -8,7 +8,8 @@ Contesto complessivo del progetto (decisioni, stato delle issue, indicazioni per
 Documentazione: [`docs/`](docs/README.md) (modello dati, flussi attesi, controllo accessi).
 
 ## Stack
-- Quarkus 3.40, Java 21, Maven wrapper (`./mvnw`)
+- Quarkus 4.0, Java 21, Maven wrapper (`./mvnw`); JSON con Jackson 3 (`tools.jackson.*`, annotazioni ancora in
+  `com.fasterxml.jackson.annotation`)
 - PostgreSQL 18, Flyway (`src/main/resources/db/migration`, versioni `V<x.y.z>__descrizione.sql`)
 - MyBatis (`quarkus-mybatis`), `map-underscore-to-camel-case` attivo. **SQL nei mapper XML**: l'interfaccia
   `it/vitalegi/spesucce/<dominio>/XMapper.java` ha il suo `src/main/resources/it/vitalegi/spesucce/<dominio>/XMapper.xml`
