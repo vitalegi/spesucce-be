@@ -9,11 +9,6 @@
         <if test="action != null">AND l.action = #{action}</if>
     </sql>
 
-    <insert id="insert">
-        INSERT INTO audit_log (board_id, user_id, entity_type, entity_id, action, data)
-        VALUES (#{boardId}, #{userId}, #{entityType}, #{entityId}, #{action}, #{data}::jsonb)
-    </insert>
-
     <select id="search" resultType="it.vitalegi.spesucce.audit.AuditLog">
         SELECT l.id, l.created_at, u.username AS user, l.entity_type, l.entity_id, l.action, l.data::text AS data
         FROM audit_log l JOIN app_user u ON u.id = l.user_id
