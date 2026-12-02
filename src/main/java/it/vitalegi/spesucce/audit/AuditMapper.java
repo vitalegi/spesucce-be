@@ -7,7 +7,7 @@ import org.apache.ibatis.annotations.Param;
 import java.util.List;
 
 /**
- * Query semplici in annotazione; quelle complesse (SQL dinamico, CTE, frammenti) in
+ * Query statiche in annotazione; SQL dinamico e frammenti condivisi in
  * {@code src/main/resources/it/vitalegi/spesucce/audit/AuditMapper.xml}.
  */
 @Mapper
