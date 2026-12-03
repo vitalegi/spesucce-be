@@ -1,5 +1,11 @@
 # Rilascio: versione e immagini Docker
 
+> Processo attuale di spesucce. Lo standard comune (immagini `linux/arm64` costruite in GitHub Actions con il workflow
+> condiviso, scansione Trivy, GHCR, mai `latest`) è in
+> [`platform-3/docs/architecture.md`](https://github.com/vitalegi/platform-3/blob/main/docs/architecture.md#rilascio),
+> così come le convenzioni degli stack Docker: spesucce ci passa con BE-25 / FE-28, poi questo documento si riduce
+> alle sole specificità.
+
 Backend e frontend hanno **la stessa versione** (`X.Y.Z`), con tag `vX.Y.Z` e release GitHub in entrambi i repository.
 Le immagini si costruiscono sul PC per `linux/amd64` e `linux/arm64` (Raspberry) e si pubblicano su Docker Hub:
 `vitalegi/spesucce-be` e `vitalegi/spesucce-fe`, con tag `X.Y.Z` e `latest`. Sul Raspberry si fa solo `pull`.
