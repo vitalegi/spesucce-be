@@ -8,20 +8,17 @@ Contesto complessivo del progetto (decisioni, stato delle issue, indicazioni per
 Documentazione: [`docs/`](docs/README.md) (modello dati, flussi attesi, controllo accessi).
 
 ## Stack
-- Quarkus 4.0, Java 21, Maven wrapper (`./mvnw`); JSON con Jackson 3 (`tools.jackson.*`, annotazioni ancora in
-  `com.fasterxml.jackson.annotation`)
-- PostgreSQL 18, Flyway (`src/main/resources/db/migration`, versioni `V<x.y.z>__descrizione.sql`)
-- MyBatis (`quarkus-mybatis`), `map-underscore-to-camel-case` attivo, stesso criterio di pathfinder: **query statiche
-  in annotazione** (`@Select`/`@Insert`/`@Update`/`@Delete`, text block anche per quelle lunghe) sull'interfaccia
-  `it/vitalegi/spesucce/<dominio>/XMapper.java`; **solo l'SQL dinamico** (`<if>`, `<foreach>`, `<choose>`, `<where>`,
-  `<bind>`) **in XML** in `src/main/resources/it/vitalegi/spesucce/<dominio>/XMapper.xml` (caricato per convenzione).
-  In XML restano anche gli statement che usano frammenti `<sql>`/`<include>` condivisi (es. `allEntries`, colonne),
-  per non duplicarli. Lo stesso statement mai in entrambi; niente provider Java. Un `@Select` che non usa il risultato
-  (es. `FOR UPDATE`) dichiara comunque un tipo di ritorno.
-- Parametri: sempre `#{...}` (bind JDBC). `${...}` solo per testo SQL interno: proprieta' di `<include>` o valori da
-  whitelist (es. `EntrySort`), mai input dell'utente.
-- Codice organizzato per dominio (`account`, `board`, `entry`, `stats`, ...): resource, service, mapper e DTO insieme.
-- OIDC (AWS Cognito) per validare gli access token; Hibernate Validator; Lombok
+Stack standard, architettura e convenzioni comuni (Docker, rilascio, autenticazione) sono in `vitalegi/platform-3`
+([`docs/stack.md`](https://github.com/vitalegi/platform-3/blob/main/docs/stack.md),
+[`docs/architecture.md`](https://github.com/vitalegi/platform-3/blob/main/docs/architecture.md)): qui la sintesi operativa.
+- Quarkus 4.0.1, Java 21, `./mvnw`; Jackson 3 (`tools.jackson.*`, annotazioni in `com.fasterxml.jackson.annotation`)
+- PostgreSQL 18, Flyway (`src/main/resources/db/migration`, `V<x.y.z>__descrizione.sql`)
+- MyBatis: query statiche in annotazione su `it/vitalegi/spesucce/<dominio>/XMapper.java`; solo SQL dinamico e
+  statement con frammenti `<sql>`/`<include>` (es. `allEntries`) in `src/main/resources/it/vitalegi/spesucce/<dominio>/XMapper.xml`.
+  Mai lo stesso statement in entrambi, niente provider Java; un `@Select` che non usa il risultato (es. `FOR UPDATE`)
+  dichiara comunque un tipo di ritorno. Parametri `#{...}`; `${...}` solo per `<include>` o whitelist (es. `EntrySort`).
+- Codice per dominio (`account`, `board`, `entry`, `stats`, ...): resource, service, mapper e DTO insieme.
+- OIDC (Cognito) solo per validare gli access token; Hibernate Validator; Lombok
 
 ## Regole di lavoro
 - Richieste non chiare: **fermarsi e chiedere prima di lavorare**. Se una richiesta si puo' leggere in piu' modi che
@@ -80,6 +77,7 @@ positivi (il segno dipende dal tipo di categoria).
   riportate). Dettagli in [`docs/dependencies.md`](docs/dependencies.md); test con `node --test scripts/__tests__/*.test.mjs`.
 
 ## Deploy
+- Processo attuale, da portare allo standard di platform-3 (GitHub Actions + GHCR) con BE-25:
 - Versione unica per BE e FE: `deploy/script/bump-version.ps1 -baseDir <cartella dei due repo> -version X.Y.Z` (commit,
   tag `vX.Y.Z` e release GitHub in entrambi i repository).
 - Immagine: `deploy/script/build-and-push-backend.ps1 -baseDir ... -version X.Y.Z` compila sul PC e pubblica
