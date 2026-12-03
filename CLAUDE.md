@@ -82,5 +82,5 @@ positivi (il segno dipende dal tipo di categoria).
   tag `vX.Y.Z` e release GitHub in entrambi i repository).
 - Immagine: `deploy/script/build-and-push-backend.ps1 -baseDir ... -version X.Y.Z` compila sul PC e pubblica
   `vitalegi/spesucce-be:X.Y.Z` (+ `latest`) su Docker Hub per amd64 e arm64 (`docker/Dockerfile`, contesto = radice).
-- Sul Raspberry solo `pull` + `up -d` (compose di produzione da definire con BE-19). Dettagli in
+- Sul Raspberry `/opt/stacks/spesucce/release.sh X.Y.Z` (stack versionato in platform-3 `stacks/spesucce`). Dettagli in
   [`docs/release.md`](docs/release.md).
