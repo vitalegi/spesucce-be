@@ -54,5 +54,6 @@ Ogni comando esterno che fallisce ferma lo script (anche con Windows PowerShell 
 - `docker/Dockerfile.dockerignore` limita il contesto ai soli file copiati.
 
 ## Sul Raspberry
-Compose di produzione con i tag delle immagini da env, `docker compose pull && docker compose up -d`: da definire
-con BE-19 (deploy), sul modello di pathfinder (`deploy/docker-compose.prod.yml`, `deploy/script/update-raspberry.sh`).
+Compose di produzione con i tag delle immagini da env, `docker compose pull && docker compose up -d`,
+in `/opt/stacks/spesucce`, versionato in `vitalegi/platform-3` [`stacks/spesucce`](https://github.com/vitalegi/platform-3/tree/main/stacks/spesucce) (privato; modello
+del `.env` in `.env.example`). Per una nuova versione: `/opt/stacks/spesucce/release.sh X.Y.Z`.
