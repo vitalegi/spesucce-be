@@ -22,11 +22,13 @@ cd C:\a\projects\spesucce\spesucce-be
 Poi si aspetta che il workflow Release di **entrambi** i repository sia verde e sul Raspberry si lancia
 `/opt/stacks/spesucce/release.sh 0.1.0`.
 
-**Senza PC**: Actions → *Bump version* → Run workflow (anche dal telefono) **in spesucce-be e in spesucce-fe**, con la
-stessa versione `X.Y.Z` e su `main`. Ogni workflow alza la versione del proprio repository, genera l'elenco delle
-dipendenze (il backend), crea commit, tag e release GitHub e avvia il suo workflow Release sul tag. Non c'è un
-controllo incrociato: usare la stessa versione nei due repository (il poller dell'host rilascia solo una versione
-presente in entrambe le immagini). La logica è nel workflow condiviso `bump-version.yml` di `platform-3-workflows`.
+**Senza PC**: Actions → *Bump version* → Run workflow (anche dal telefono) **in spesucce-be e in spesucce-fe**, uno dopo
+l'altro e con la stessa scelta, su `main`: `bump` = `patch` (predefinito), `minor` o `major` calcola la versione
+dall'ultimo tag, oppure si scrive `X.Y.Z` in `version`. Ogni workflow alza la versione del proprio repository, genera
+l'elenco delle dipendenze (il backend), crea commit, tag e release GitHub e avvia il suo workflow Release sul tag. Il
+secondo controlla l'ultimo tag dell'altro: se non è uguale al proprio o alla nuova versione si ferma con un errore senza
+modifiche (in quel caso si indica `version` a mano); il poller dell'host rilascia comunque solo una versione presente in
+entrambe le immagini. La logica è nel workflow condiviso `bump-version.yml` di `platform-3-workflows`.
 
 ### `bump-version.ps1` (in spesucce-be, agisce su entrambi i repository)
 Script standard di tutte le applicazioni (stessa struttura in pathfinder, mangar e auth; cambia solo il blocco
