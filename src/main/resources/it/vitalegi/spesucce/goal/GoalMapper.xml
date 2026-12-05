@@ -25,9 +25,14 @@
         <if test="to != null">AND ${dateColumn} &lt;= #{to}</if>
     </sql>
 
-    <!-- Uscite del periodo con l'obiettivo che vale per ciascuna (goal_id null = nessun obiettivo) -->
+    <!--
+      Movimenti del periodo con l'obiettivo che vale per ciascuno (goal_id null = nessun obiettivo). Le entrate
+      contano come uscite negative (rimborsi, regali: riducono la spesa da dividere); obiettivi di categoria esistono
+      solo per le uscite, quindi alle entrate si applicano solo quelli globali.
+    -->
     <sql id="expensesWithGoal">
-        SELECT e.account_id, e.amount,
+        SELECT e.account_id, c.type,
+               CASE WHEN c.type = 'INCOME' THEN -e.amount ELSE e.amount END AS amount,
                (SELECT g.id FROM goal g
                 WHERE <include refid="applicableWhere">
                     <property name="categoryExpr" value="e.category_id"/>
@@ -38,7 +43,7 @@
             <property name="until" value="COALESCE(#{to}::date, current_date)"/>
         </include>) e
         JOIN category c ON c.id = e.category_id
-        WHERE c.type = 'EXPENSE'
+        WHERE c.type IN ('EXPENSE', 'INCOME')
         <include refid="range"><property name="dateColumn" value="e.entry_date"/></include>
     </sql>
 
@@ -70,7 +75,7 @@
 
     <select id="uncoveredExpense" resultType="java.math.BigDecimal">
         WITH ce AS (<include refid="expensesWithGoal"/>)
-        SELECT COALESCE(SUM(amount), 0) FROM ce WHERE goal_id IS NULL
+        SELECT COALESCE(SUM(amount), 0) FROM ce WHERE goal_id IS NULL AND type = 'EXPENSE'
     </select>
 
     <select id="findByBoard" resultType="it.vitalegi.spesucce.goal.Goal">

@@ -21,7 +21,6 @@ import static org.assertj.core.api.Assertions.assertThat;
  * Obiettivi: default globale 50/50; default Bollette 100/0; globale 01/02-28/02 70/30
  * Entry:     10/01 Giorgio  Spesa     100  (default globale:  atteso G 50, F 50)
  *            15/01 Federica Bollette   60  (default Bollette: atteso G 60)
- *            20/01 Giorgio  Stipendio 1000 (entrata: non conta)
  *            05/02 Federica Spesa     100  (intervallo globale: atteso G 70, F 30)
  * Trasf.:    25/01 Giorgio -> Federica 20
  * </pre>
@@ -48,7 +47,6 @@ class GoalStatusTest extends ApiTest {
         join(boardId, "alice", "bob");
         entry("2026-01-10", giorgio, spesa, "100");
         entry("2026-01-15", federica, bollette, "60");
-        entry("2026-01-20", giorgio, stipendio, "1000");
         entry("2026-02-05", federica, spesa, "100");
         as("alice").body(Map.of("date", "2026-01-25", "fromAccountId", giorgio, "toAccountId", federica,
                 "amount", "20")).when().post("/boards/{id}/transfers", boardId).then().statusCode(201);
@@ -147,6 +145,37 @@ class GoalStatusTest extends ApiTest {
 
         // then
         assertThat(value(response, "cumulative", giorgio, "difference")).isEqualByComparingTo("10");
+    }
+
+    @Test
+    void given_income_when_statusForJanuary_then_incomeCountsAsNegativeExpense() {
+        // given: rimborso di 40 a Giorgio, coperto dal default globale 50/50
+        givenGoals();
+        entry("2026-01-20", giorgio, stipendio, "40");
+
+        // when
+        Response response = as("bob").queryParam("from", "2026-01-01").queryParam("to", "2026-01-31")
+                .when().get("/boards/{id}/goals/status", boardId);
+
+        // then
+        assertThat(value(response, "accounts", giorgio, "spent")).isEqualByComparingTo("80");
+        assertThat(value(response, "accounts", giorgio, "expected")).isEqualByComparingTo("90");
+        assertThat(value(response, "accounts", giorgio, "difference")).isEqualByComparingTo("-10");
+        assertThat(value(response, "accounts", federica, "expected")).isEqualByComparingTo("30");
+        assertThat(value(response, "accounts", federica, "difference")).isEqualByComparingTo("10");
+    }
+
+    @Test
+    void given_incomeWithoutGoals_when_status_then_incomeIsNotUncoveredExpense() {
+        // given no goals
+        entry("2026-01-20", giorgio, stipendio, "40");
+
+        // when
+        Response response = as("bob").when().get("/boards/{id}/goals/status", boardId);
+
+        // then
+        assertThat(new BigDecimal(response.jsonPath().getString("uncoveredExpense"))).isEqualByComparingTo("260");
+        assertThat(value(response, "accounts", giorgio, "spent")).isEqualByComparingTo("20");
     }
 
     @Test
