@@ -32,8 +32,7 @@ Serve Docker: Postgres viene avviato automaticamente da Quarkus Dev Services.
 ## Immagine
 
 ```shell
-./mvnw package
-docker build -f docker/Dockerfile .   # contesto = radice, usa docker/Dockerfile.dockerignore
+docker build -f docker/Dockerfile .   # contesto = radice, compila nell'immagine (docker/Dockerfile.dockerignore)
 ```
 
-Rilascio (versione, tag, release, immagini multi-arch su Docker Hub): [`docs/release.md`](docs/release.md).
+Rilascio (versione, tag, release, immagini `linux/arm64` su GHCR costruite da GitHub Actions): [`docs/release.md`](docs/release.md).

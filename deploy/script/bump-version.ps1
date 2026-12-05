@@ -69,4 +69,4 @@ try {
 finally { Pop-Location }
 
 Write-Host "Versione $version pubblicata: tag e release $tag in spesucce-be e spesucce-fe."
-Write-Host "Immagini: build-and-push-backend.ps1 e build-and-push-frontend.ps1 con -version $version"
+Write-Host "Le immagini le costruisce GitHub Actions (release.yml dei due repository): controllare che siano verdi, poi sul Raspberry release.sh $version"
