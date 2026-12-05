@@ -77,7 +77,7 @@ positivi (il segno dipende dal tipo di categoria).
   riportate). Dettagli in [`docs/dependencies.md`](docs/dependencies.md); test con `node --test scripts/__tests__/*.test.mjs`.
 
 ## Deploy
-- Versione unica per BE e FE: `deploy/script/bump-version.ps1 -baseDir <cartella dei due repo> -version X.Y.Z` (commit,
+- Versione unica per BE e FE: `deploy/script/bump-version.ps1 X.Y.Z` (il frontend è la cartella `spesucce-fe` accanto, oppure `-FrontendDir`; `-DryRun` per provare) (commit,
   tag `vX.Y.Z` e release GitHub in entrambi i repository).
 - Immagine: il tag avvia `release.yml` (CI, build `linux/arm64`, Trivy, push su `ghcr.io/vitalegi/spesucce-be:X.Y.Z`,
   senza `latest`) con il workflow condiviso di `platform-3-workflows` (`docker/Dockerfile`, contesto = radice).

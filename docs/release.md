@@ -11,23 +11,26 @@ Le immagini le costruisce GitHub Actions (non il PC) e le pubblica su GHCR: `ghc
 
 ## Comandi
 
-Sul PC, dalla cartella che contiene i due repository (es. `C:\a\projects\spesucce`):
+Sul PC, dalla radice di `spesucce-be` (il frontend è la cartella `spesucce-fe` accanto, oppure `-FrontendDir <cartella>`):
 
 ```powershell
-cd C:\a\projects\spesucce
-.\spesucce-be\deploy\script\bump-version.ps1 -baseDir . -version 0.1.0
+cd C:\a\projects\spesucce\spesucce-be
+.\deploy\script\bump-version.ps1 0.1.0
+.\deploy\script\bump-version.ps1 0.1.0 -DryRun   # solo controlli e bump, poi annulla: non pubblica nulla
 ```
 
 Poi si aspetta che il workflow Release di **entrambi** i repository sia verde e sul Raspberry si lancia
 `/opt/stacks/spesucce/release.sh 0.1.0`.
 
 ### `bump-version.ps1` (in spesucce-be, agisce su entrambi i repository)
+Script standard di tutte le applicazioni (stessa struttura in pathfinder, mangar e auth; cambia solo il blocco
+"Configurazione" in cima), descritto in [platform-3](https://github.com/vitalegi/platform-3/blob/main/docs/architecture.md#rilascio).
 1. Controlla che entrambi i repository siano su `main`, senza modifiche, allineati a `origin/main`, e che il tag
-   `vX.Y.Z` non esista: altrimenti si ferma senza toccare nulla.
-2. Backend: `mvnw versions:set` (solo la versione del `pom.xml`), genera `target/release/dependencies-tree.txt` e
+   `vX.Y.Z` non esista (né in locale né su origin): altrimenti si ferma senza toccare nulla.
+2. Backend: versione nel `pom.xml` (`versions:set`), genera `target/release/dependencies-tree.txt` e
    `dependencies-list.txt`, commit `vX.Y.Z`, tag annotato, push di `main` e del tag, release GitHub con le note generate
    e le due liste allegate.
-3. Frontend: `pnpm version` (solo `package.json`), commit, tag, push e release GitHub.
+3. Frontend: versione nel `package.json` (solo la riga `version`), commit, tag, push e release GitHub.
 
 Il push del tag avvia il workflow Release di ciascun repository.
 
