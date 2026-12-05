@@ -1,14 +1,36 @@
-# Immagine runtime del backend, pubblicata su Docker Hub come vitalegi/spesucce-be (deploy/script/build-and-push-backend.ps1).
-# Contesto di build: la radice del repository, dopo `mvnw package` (copia target/quarkus-app/, nessuna compilazione qui).
-FROM eclipse-temurin:21-jre-alpine
+# syntax=docker/dockerfile:1
+#
+# Immagine del backend, costruita in GitHub Actions (release.yml) con il workflow condiviso di platform-3-workflows e
+# pubblicata su GHCR come ghcr.io/vitalegi/spesucce-be:X.Y.Z. Contesto di build: la radice del repository.
+#  - build: Maven (stessa versione del wrapper in .mvn/wrapper: aggiornarle insieme; il wrapper non va qui perche'
+#    senza unzip scarica il tar.gz e ne fallisce il controllo SHA). Gira sulla piattaforma nativa del runner
+#    (BUILDPLATFORM): il risultato e' un jar, indipendente dall'architettura, quindi anche per un'immagine arm64 non
+#    serve emulare la compilazione;
+#  - runtime: JRE minimale, utente non-root; l'healthcheck usa il wget di busybox.
+# I test non girano qui: sono nella CI (ci.yml), che la release richiede verde.
+
+# --- STAGE 1: build ---
+FROM --platform=$BUILDPLATFORM maven:3.9.16-eclipse-temurin-21 AS build
+
+WORKDIR /build
+
+# Prima solo le dipendenze, cosi' il layer resta in cache finche' il pom non cambia
+COPY pom.xml ./
+RUN --mount=type=cache,target=/root/.m2 mvn -B -ntp dependency:go-offline
+
+COPY src/ src/
+RUN --mount=type=cache,target=/root/.m2 mvn -B -ntp -DskipTests package
+
+# --- STAGE 2: runtime ---
+FROM eclipse-temurin:21-jre-alpine AS runtime
 
 RUN addgroup -S app && adduser -S app -G app
 
 WORKDIR /deployments
-COPY --chown=app:app target/quarkus-app/lib/ /deployments/lib/
-COPY --chown=app:app target/quarkus-app/*.jar /deployments/
-COPY --chown=app:app target/quarkus-app/app/ /deployments/app/
-COPY --chown=app:app target/quarkus-app/quarkus/ /deployments/quarkus/
+COPY --from=build --chown=app:app /build/target/quarkus-app/lib/ /deployments/lib/
+COPY --from=build --chown=app:app /build/target/quarkus-app/*.jar /deployments/
+COPY --from=build --chown=app:app /build/target/quarkus-app/app/ /deployments/app/
+COPY --from=build --chown=app:app /build/target/quarkus-app/quarkus/ /deployments/quarkus/
 
 EXPOSE 8080
 USER app

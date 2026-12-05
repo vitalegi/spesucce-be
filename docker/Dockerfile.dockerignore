@@ -1,4 +1,5 @@
-# Contesto = radice del repository: entra solo l'output di `mvnw package` (vedi docker/Dockerfile)
+# Contesto = radice del repository: entrano solo il pom e i sorgenti (vedi docker/Dockerfile)
 *
-!target/quarkus-app/
-!target/quarkus-app/**
+!pom.xml
+!src/
+!src/**
