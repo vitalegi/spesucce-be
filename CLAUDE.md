@@ -57,9 +57,9 @@ Stack standard, architettura e convenzioni comuni (Docker, rilascio, autenticazi
 - Branch principale: `main`.
 
 ## Autenticazione
-- Token Cognito validati da `quarkus-oidc` (application-type `service`).
-- `/auth/callback`, `/auth/refresh`, `/auth/logout`, `/auth/me` in `auth/resource/AuthResource`; refresh token in cookie
-  httpOnly `refresh_token` (path `/api/auth`).
+- Token Cognito validati da `quarkus-oidc` (application-type `service`, claim `token_use=access` e `client_id` da
+  `quarkus.oidc.client-id`).
+- Login, refresh e logout non sono nel backend: li fa il servizio condiviso `auth` (`/api/auth/*`, vedi `docs/flows.md`).
 - Il `sub` dell'utente corrente si legge da `CurrentUser`, mai direttamente dal principal.
 - **Login simulato (solo sandbox di Claude):** `./mvnw quarkus:dev -Dquarkus.profile=dev,sandbox`, poi header
   `X-Sandbox-User: <sub>`. E' governato dalla proprieta' di build `spesucce.auth.sandbox.enabled`: nelle build normali

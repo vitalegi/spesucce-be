@@ -20,7 +20,7 @@ class SandboxLoginTest {
 
         // when
         Response response = given().header("X-Sandbox-User", simulatedUser)
-                .when().get("/auth/me");
+                .when().get("/users/me");
 
         // then
         assertThat(response.statusCode()).isEqualTo(200);
@@ -33,7 +33,7 @@ class SandboxLoginTest {
         // no X-Sandbox-User header
 
         // when
-        Response response = given().when().get("/auth/me");
+        Response response = given().when().get("/users/me");
 
         // then
         assertThat(response.statusCode()).isEqualTo(401);
