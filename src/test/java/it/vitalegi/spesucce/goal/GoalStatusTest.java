@@ -9,6 +9,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -135,7 +136,7 @@ class GoalStatusTest extends ApiTest {
     }
 
     @Test
-    void given_cumulativeUntilTo_when_statusForJanuary_then_laterMovementsAreExcluded() {
+    void given_goals_when_statusForJanuary_then_cumulativeIsTheWholeHistoryNotOnlyUntilTheEndOfThePeriod() {
         // given
         givenGoals();
 
@@ -143,8 +144,35 @@ class GoalStatusTest extends ApiTest {
         Response response = as("bob").queryParam("from", "2026-01-01").queryParam("to", "2026-01-31")
                 .when().get("/boards/{id}/goals/status", boardId);
 
-        // then
-        assertThat(value(response, "cumulative", giorgio, "difference")).isEqualByComparingTo("10");
+        // then: il periodo e' gennaio, il saldo cumulato comprende anche febbraio
+        assertThat(value(response, "accounts", giorgio, "difference")).isEqualByComparingTo("10");
+        assertThat(value(response, "cumulative", giorgio, "difference")).isEqualByComparingTo("-60");
+        assertThat(value(response, "cumulative", federica, "difference")).isEqualByComparingTo("60");
+    }
+
+    @Test
+    void given_futureEntryAndRecurrence_when_status_then_cumulativeHasFutureEntriesButOccurrencesOnlyUntilToday() {
+        // given
+        givenGoals();
+        LocalDate today = LocalDate.now();
+        entry(today.plusDays(40).toString(), federica, spesa, "100");
+        Map<String, Object> body = new HashMap<>();
+        body.put("frequency", "MONTHLY");
+        body.put("startDate", today.minusDays(40).toString());
+        body.put("endDate", today.plusMonths(6).toString());
+        body.put("accountId", giorgio);
+        body.put("categoryId", spesa);
+        body.put("amount", "100");
+        as("alice").body(body).when().post("/boards/{id}/recurrences", boardId).then().statusCode(201);
+
+        // when
+        Response response = as("bob").queryParam("from", "2026-01-01").queryParam("to", "2026-01-31")
+                .when().get("/boards/{id}/goals/status", boardId);
+
+        // then: -60 dello storico, -50 per l'entry futura di Federica (50/50), +100 per le due occorrenze gia'
+        // avvenute (200 pagati da Giorgio, 100 attesi); le quattro occorrenze future non contano
+        assertThat(value(response, "cumulative", giorgio, "difference")).isEqualByComparingTo("-10");
+        assertThat(value(response, "cumulative", federica, "difference")).isEqualByComparingTo("10");
     }
 
     @Test
