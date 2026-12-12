@@ -1,28 +1,30 @@
 # Flussi attesi
 
-## Autenticazione (Cognito Hosted UI + PKCE)
+## Autenticazione (Cognito Hosted UI + PKCE, servizio condiviso `auth`)
 
 ```mermaid
 sequenceDiagram
     participant FE as Frontend
     participant C as Cognito Hosted UI
+    participant A as Servizio auth
     participant BE as Backend
+    FE->>A: GET /api/auth/config (dominio e client id, scelti dall'host)
     FE->>FE: genera code_verifier, salva in sessionStorage
     FE->>C: redirect /oauth2/authorize (code_challenge S256)
     C-->>FE: redirect /callback?code=...
-    FE->>BE: POST /auth/callback {code, codeVerifier}
-    BE->>C: POST /oauth2/token (authorization_code)
-    C-->>BE: access, id, refresh token
-    BE-->>FE: {access_token, id_token} + cookie httpOnly refresh_token (path /api/auth)
+    FE->>A: POST /api/auth/callback {code, code_verifier}
+    A->>C: POST /oauth2/token (authorization_code)
+    C-->>A: access, id, refresh token
+    A-->>FE: access_token + cookie httpOnly di refresh (path /api/auth)
     FE->>BE: API con Authorization: Bearer access_token
-    Note over FE,BE: su 401 il FE chiama POST /auth/refresh (cookie) e ritenta una volta
-    FE->>BE: GET /auth/logout
-    BE-->>FE: 303 verso il logout Cognito, cookie scaduto
+    Note over FE,A: su 401 il FE chiama POST /api/auth/refresh (cookie) e ritenta una volta
+    FE->>A: GET /api/auth/logout
+    A-->>FE: 303 verso il logout Cognito, cookie scaduto
 ```
 
-- Il backend valida gli access token con `quarkus-oidc` (application type `service`).
-- `/auth/refresh` usa il cookie `refresh_token` (httpOnly, Secure, SameSite=Strict): il frontend non vede mai il
-  refresh token.
+- Il backend non espone più `/auth/*`: valida solo gli access token con `quarkus-oidc` (application type `service`,
+  claim `token_use=access` e `client_id` uguale a `QUARKUS_OIDC_CLIENT_ID`).
+- Il refresh token sta in un cookie httpOnly, Secure, SameSite=Strict con path `/api/auth`: il frontend non lo vede mai.
 - **Login simulato (solo sandbox di Claude)**: con il profilo `sandbox` l'header `X-Sandbox-User` identifica l'utente
   senza verifiche. Il bean esiste solo se la build è fatta con `spesucce.auth.sandbox.enabled=true`.
 
