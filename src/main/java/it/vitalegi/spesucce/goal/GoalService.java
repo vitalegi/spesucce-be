@@ -67,14 +67,17 @@ public class GoalService {
         return goal == null ? null : withShares(boardId, List.of(goal)).getFirst();
     }
 
-    /** Stato del periodo (date opzionali) e saldo cumulato dall'inizio della board fino a {@code to}. */
+    /**
+     * Stato del periodo (date opzionali) e saldo cumulato su tutta la storia della board, indipendente dal periodo:
+     * tutte le entry e i trasferimenti, anche con data futura, e le occorrenze delle ricorrenze fino a oggi.
+     */
     public GoalStatus status(long boardId, LocalDate from, LocalDate to) {
         requireMember(boardId);
         if (from != null && to != null && from.isAfter(to)) {
             throw new BadRequestException("from successiva a to");
         }
         return new GoalStatus(from, to, mapper.uncoveredExpense(boardId, from, to),
-                mapper.statusByAccount(boardId, from, to), mapper.statusByAccount(boardId, null, to));
+                mapper.statusByAccount(boardId, from, to), mapper.statusByAccount(boardId, null, null));
     }
 
     @Transactional

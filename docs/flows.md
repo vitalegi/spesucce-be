@@ -298,6 +298,7 @@ I movimenti senza alcun obiettivo applicabile non entrano né nello speso né ne
 sono riportate in `uncoveredExpense`.
 
 Risposta: `{from, to, uncoveredExpense, accounts: [{accountId, spent, expected, difference}], cumulative: [...]}`, dove
-`accounts` è il periodo richiesto e `cumulative` è il saldo **dall'inizio della board fino a `to`** (senza `to`, tutta la
-storia), come il riepilogo di cosucce. Importi arrotondati a 6 decimali; tutti gli account della board compaiono,
+`accounts` è il periodo richiesto e `cumulative` è il saldo su **tutta la storia della board**, indipendente dal
+periodo, come il riepilogo di cosucce: tutte le entry e i trasferimenti, anche con data futura, e le occorrenze delle
+ricorrenze solo fino a oggi (quelle future non sono ancora avvenute). Importi arrotondati a 6 decimali; tutti gli account della board compaiono,
 anche a zero.
