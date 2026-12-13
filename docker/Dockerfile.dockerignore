@@ -1,5 +1,7 @@
-# Contesto = radice del repository: entrano solo il pom e i sorgenti (vedi docker/Dockerfile)
+# Contesto = radice del repository: entrano solo il pom, i sorgenti e lo script di retry (vedi docker/Dockerfile)
 *
 !pom.xml
 !src/
 !src/**
+!scripts/
+!scripts/mvn-retry.sh
