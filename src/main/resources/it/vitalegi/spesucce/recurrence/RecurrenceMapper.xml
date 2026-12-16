@@ -41,8 +41,8 @@
 
     <sql id="columns">
         r.id, r.board_id, r.frequency, r.start_date, r.end_date, r.account_id, r.category_id,
-        c.type AS category_type, r.amount, r.description, cu.username AS created_by, r.created_at,
-        uu.username AS updated_by, r.updated_at
+        c.type AS category_type, r.amount, r.description, COALESCE(cu.display_name, cu.username) AS created_by, r.created_at,
+        COALESCE(uu.display_name, uu.username) AS updated_by, r.updated_at
         FROM recurrence r
         JOIN category c ON c.id = r.category_id
         JOIN app_user cu ON cu.id = r.created_by

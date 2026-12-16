@@ -32,6 +32,19 @@ public class UserService {
         return cached;
     }
 
+    /** Imposta il nome visualizzato; vuoto o null = torna allo username di Cognito. */
+    public AppUser updateDisplayName(String displayName) {
+        String value = displayName == null || displayName.isBlank() ? null : displayName.trim();
+        mapper.updateDisplayName(currentId(), value);
+        cached = null;
+        return current();
+    }
+
+    /** Nome da mostrare: il nome visualizzato se impostato, altrimenti lo username. */
+    public static String nameOf(AppUser user) {
+        return user.getDisplayName() != null ? user.getDisplayName() : user.getUsername();
+    }
+
     public long currentId() {
         return current().getId();
     }

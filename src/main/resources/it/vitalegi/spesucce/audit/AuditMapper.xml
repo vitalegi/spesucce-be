@@ -10,7 +10,7 @@
     </sql>
 
     <select id="search" resultType="it.vitalegi.spesucce.audit.AuditLog">
-        SELECT l.id, l.created_at, u.username AS user, l.entity_type, l.entity_id, l.action, l.data::text AS data
+        SELECT l.id, l.created_at, COALESCE(u.display_name, u.username) AS user, l.entity_type, l.entity_id, l.action, l.data::text AS data
         FROM audit_log l JOIN app_user u ON u.id = l.user_id
         <include refid="where"/>
         ORDER BY l.id DESC
