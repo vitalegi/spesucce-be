@@ -68,7 +68,7 @@ Stack standard, architettura e convenzioni comuni (Docker, rilascio, autenticazi
 ## API (prefisso `/api` lato frontend, rimosso dal proxy)
 | Risorsa | Endpoint | Chi |
 |---|---|---|
-| Utente | `GET /users/me` (creato al primo accesso) | autenticato |
+| Utente | `GET /users/me` (creato al primo accesso), `PUT /users/me` `{displayName}` (max 100, vuoto = username) | autenticato |
 | Board | `POST/GET /boards` (`features: {goals}`), `GET/PUT/DELETE /boards/{id}` (delete logica, purge dopo 30 gg all'avvio), `PUT .../features` `{goals, confirmDataLoss?}` (409 con conteggio se ci sono dati) | membri; modifica/cancella owner |
 | Inviti | `POST /boards/{id}/invites` (monouso, 7 gg), `POST /invites/{token}/accept` (404/410) | owner / autenticato |
 | Membri | `GET /boards/{id}/members`, `DELETE /boards/{id}/members/{userId}` | membri / owner |

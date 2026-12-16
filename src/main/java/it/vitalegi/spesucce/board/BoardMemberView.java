@@ -8,6 +8,7 @@ import java.time.OffsetDateTime;
 public class BoardMemberView {
     private Long userId;
     private String username;
+    private String displayName;
     private BoardRole role;
     private OffsetDateTime joinedAt;
 }

@@ -204,4 +204,17 @@ class AuditResourceTest extends ApiTest {
         // then
         assertThat(response.statusCode()).isEqualTo(404);
     }
+
+    @Test
+    void given_authorWithDisplayName_when_audit_then_userIsTheCurrentDisplayName() {
+        // given
+        createEntry("bob", "12.50");
+        rename("bob", "Roberto");
+
+        // when
+        Response response = audit("alice", Map.of("entityType", "ENTRY"));
+
+        // then
+        assertThat(response.jsonPath().getString("items[0].user")).isEqualTo("Roberto");
+    }
 }

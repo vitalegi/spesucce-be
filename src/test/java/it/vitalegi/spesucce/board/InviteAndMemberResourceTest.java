@@ -220,4 +220,19 @@ class InviteAndMemberResourceTest extends ApiTest {
     private long userId(String sub) {
         return as(sub).when().get("/users/me").jsonPath().getLong("id");
     }
+
+    @Test
+    void given_memberWithDisplayName_when_listMembers_then_displayNameIsReturned() {
+        // given
+        long boardId = createBoard("alice", "Casa");
+        join(boardId, "alice", "bob");
+        rename("bob", "Roberto");
+
+        // when
+        Response response = as("alice").when().get("/boards/{id}/members", boardId);
+
+        // then
+        assertThat(response.jsonPath().getString("find { it.username == 'bob' }.displayName")).isEqualTo("Roberto");
+        assertThat(response.jsonPath().getString("find { it.username == 'alice' }.displayName")).isEqualTo("alice");
+    }
 }

@@ -42,6 +42,7 @@ Utente applicativo, creato al primo accesso autenticato (vedi [flows.md](flows.m
 |---|---|
 | `sub` | identificativo Cognito (claim `sub`), univoco |
 | `username` | claim `username` / `cognito:username`, solo per visualizzazione |
+| `display_name` | nome visualizzato scelto dall'utente (max 100); `NULL` = si mostra `username` |
 
 ### `board`
 Contenitore di tutto il resto. Una board ha **una sola valuta** (`currency`, ISO 4217, 3 lettere maiuscole).
@@ -173,4 +174,4 @@ l'`UPDATE` della serie chiusa e il `CREATE` della nuova.
 
 ## Evoluzioni previste
 
-- Colore e icona (BE-21), nome visualizzato (BE-22).
+- Colore e icona (BE-21).

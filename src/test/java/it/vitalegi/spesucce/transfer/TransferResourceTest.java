@@ -187,4 +187,17 @@ class TransferResourceTest extends ApiTest {
         // then
         assertThat(response.statusCode()).isEqualTo(409);
     }
+
+    @Test
+    void given_authorWithDisplayName_when_get_then_createdByIsTheDisplayName() {
+        // given
+        long transferId = createTransfer("bob", transfer("2026-11-20", giorgio, federica, "150.00", null));
+        rename("bob", "Roberto");
+
+        // when
+        Response response = as("alice").when().get("/boards/{id}/transfers/{transferId}", boardId, transferId);
+
+        // then
+        assertThat(response.jsonPath().getString("createdBy")).isEqualTo("Roberto");
+    }
 }
