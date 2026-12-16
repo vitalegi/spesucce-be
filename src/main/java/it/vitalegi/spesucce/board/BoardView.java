@@ -12,6 +12,8 @@ public class BoardView {
     private String name;
     private String currency;
     private BoardRole role;
+    /** colore scelto dall'utente per questa board (solo per lui), null = nessuno */
+    private String color;
     private OffsetDateTime createdAt;
     @JsonIgnore
     private boolean goalsEnabled;

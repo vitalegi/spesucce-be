@@ -13,7 +13,7 @@ L'utente è identificato dal `sub` del token Cognito (o, solo nella sandbox, dal
 | Gestire account, categorie, tag (anche chiudere/riaprire account, archiviare/ripristinare categorie) | ✅ | 403 | 404 |
 | Gestire gli obiettivi | ✅ | 403 | 404 |
 | Vedere gli obiettivi e il loro stato | ✅ | ✅ | 404 |
-| Scegliere il proprio account preferito | ✅ | ✅ | 404 |
+| Scegliere il proprio account preferito e il proprio colore della board | ✅ | ✅ | 404 |
 | Inserire, modificare, cancellare movimenti (su **tutti** gli account) | ✅ | ✅ | 404 |
 | Operazioni in blocco sui movimenti | ✅ | ✅ | 404 |
 | Inserire, modificare, cancellare trasferimenti | ✅ | ✅ | 404 |
@@ -30,7 +30,7 @@ Lo stesso vale per elementi di un'altra board usati in una richiesta (account, c
 
 | Codice | Quando |
 |---|---|
-| 400 | validazione fallita (campi mancanti, trasferimento con origine = destinazione, importi ≤ 0 o con più di 6 decimali, valuta non ISO, ordinamento non ammesso, paginazione fuori range, obiettivo con quote incomplete o che non sommano a 100, categoria di entrata in un obiettivo, una sola data, ricorrenza con fine prima dell'inizio o modifica "da qui in poi" senza data, filtri dell'audit log sconosciuti, file da importare con righe non valide: risposta con `errors`) |
+| 400 | validazione fallita (campi mancanti, colore della board fuori palette, trasferimento con origine = destinazione, importi ≤ 0 o con più di 6 decimali, valuta non ISO, ordinamento non ammesso, paginazione fuori range, obiettivo con quote incomplete o che non sommano a 100, categoria di entrata in un obiettivo, una sola data, ricorrenza con fine prima dell'inizio o modifica "da qui in poi" senza data, filtri dell'audit log sconosciuti, file da importare con righe non valide: risposta con `errors`) |
 | 401 | utente non autenticato |
 | 403 | azione riservata all'owner |
 | 404 | board / elemento inesistente o non accessibile; token d'invito sconosciuto; endpoint di una funzionalità disabilitata sulla board (obiettivi) |

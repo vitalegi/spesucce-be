@@ -169,4 +169,92 @@ class BoardResourceTest extends ApiTest {
         database.execute("INSERT INTO board_member (board_id, user_id, role) "
                 + "SELECT " + boardId + ", id, 'MEMBER' FROM app_user WHERE sub = '" + user + "'");
     }
+
+    @Test
+    void given_newBoard_when_get_then_hasNoColor() {
+        // given
+        long boardId = createBoard("alice", "Casa");
+
+        // when
+        Response response = as("alice").when().get("/boards/{id}", boardId);
+
+        // then
+        assertThat(response.jsonPath().getString("color")).isNull();
+    }
+
+    @Test
+    void given_member_when_setColor_then_onlyThatMemberSeesIt() {
+        // given
+        long boardId = createBoard("alice", "Casa");
+        join(boardId, "alice", "bob");
+
+        // when
+        Response response = as("bob").body(Map.of("color", "sky")).when().put("/boards/{id}/color", boardId);
+
+        // then
+        assertThat(response.statusCode()).isEqualTo(200);
+        assertThat(response.jsonPath().getString("color")).isEqualTo("sky");
+        assertThat(as("bob").when().get("/boards").jsonPath().getString("find { it.id == " + boardId + " }.color"))
+                .isEqualTo("sky");
+        assertThat(as("alice").when().get("/boards/{id}", boardId).jsonPath().getString("color")).isNull();
+    }
+
+    @Test
+    void given_boardWithColor_when_setNullColor_then_colorIsRemoved() {
+        // given
+        long boardId = createBoard("alice", "Casa");
+        as("alice").body(Map.of("color", "rose")).when().put("/boards/{id}/color", boardId).then().statusCode(200);
+        Map<String, Object> noColor = new java.util.HashMap<>();
+        noColor.put("color", null);
+
+        // when
+        Response response = as("alice").body(noColor).when().put("/boards/{id}/color", boardId);
+
+        // then
+        assertThat(response.statusCode()).isEqualTo(200);
+        assertThat(as("alice").when().get("/boards/{id}", boardId).jsonPath().getString("color")).isNull();
+    }
+
+    @Test
+    void given_colorOutsideThePalette_when_setColor_then_returns400AndColorIsUnchanged() {
+        // given
+        long boardId = createBoard("alice", "Casa");
+        as("alice").body(Map.of("color", "rose")).when().put("/boards/{id}/color", boardId).then().statusCode(200);
+
+        // when
+        Response response = as("alice").body(Map.of("color", "#ff0000")).when().put("/boards/{id}/color", boardId);
+
+        // then
+        assertThat(response.statusCode()).isEqualTo(400);
+        assertThat(as("alice").when().get("/boards/{id}", boardId).jsonPath().getString("color")).isEqualTo("rose");
+    }
+
+    @Test
+    void given_nonMember_when_setColor_then_returns404() {
+        // given
+        long boardId = createBoard("alice", "Casa");
+
+        // when
+        Response response = as("mallory").body(Map.of("color", "sky")).when().put("/boards/{id}/color", boardId);
+
+        // then
+        assertThat(response.statusCode()).isEqualTo(404);
+    }
+
+    @Test
+    void given_ownerWithColor_when_boardIsRenamed_then_theAuditSnapshotHasNoPersonalColor() {
+        // given
+        long boardId = createBoard("alice", "Casa");
+        join(boardId, "alice", "bob");
+        as("alice").body(Map.of("color", "rose")).when().put("/boards/{id}/color", boardId).then().statusCode(200);
+
+        // when
+        as("alice").body(Map.of("name", "Casa nuova", "currency", "EUR"))
+                .when().put("/boards/{id}", boardId).then().statusCode(200);
+
+        // then
+        Response audit = as("bob").queryParam("entityType", "BOARD").when().get("/boards/{id}/audit", boardId);
+        assertThat(audit.jsonPath().getString("items[0].data.name")).isEqualTo("Casa nuova");
+        assertThat(audit.jsonPath().getMap("items[0].data")).doesNotContainKey("color");
+    }
 }

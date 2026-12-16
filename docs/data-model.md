@@ -56,7 +56,9 @@ dell'applicazione); la cancellazione si propaga a tutti i figli con `ON DELETE C
 
 ### `board_member`
 Partecipazione di un utente a una board, PK `(board_id, user_id)`. `role` è `OWNER` o `MEMBER`. Il creatore della
-board è l'owner; l'owner non può essere rimosso.
+board è l'owner; l'owner non può essere rimosso. `color` è il colore della board scelto dal membro per sé (uno dei
+17 colori di Tailwind: red, orange, amber, yellow, lime, green, emerald, teal, cyan, sky, blue, indigo, violet, purple,
+fuchsia, pink, rose; `NULL` = nessuno).
 
 ### `board_invite`
 Link d'invito **monouso** con `token` casuale (32 byte, base64url) valido **7 giorni** (`expires_at`). Quando viene

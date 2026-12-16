@@ -53,6 +53,12 @@ public class BoardResource {
         return service.updateFeatures(boardId, request);
     }
 
+    @PUT
+    @Path("/{boardId}/color")
+    public BoardView updateColor(@PathParam("boardId") long boardId, @Valid BoardColorRequest request) {
+        return service.updateColor(boardId, request.color());
+    }
+
     @DELETE
     @Path("/{boardId}")
     public void delete(@PathParam("boardId") long boardId) {
