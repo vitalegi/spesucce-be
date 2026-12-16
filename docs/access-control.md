@@ -21,7 +21,7 @@ L'utente è identificato dal `sub` del token Cognito (o, solo nella sandbox, dal
 | Vedere saldi, statistiche e cashflow | ✅ | ✅ | 404 |
 | Vedere l'audit log | ✅ | ✅ | 404 |
 | Esportare entry e trasferimenti (CSV) | ✅ | ✅ | 404 |
-| Importare da CSV (Spesucce, cosucce, budget-buddy) | ✅ | 403 | 404 |
+| Importare da CSV (Spesucce) | ✅ | 403 | 404 |
 
 Chi non è membro riceve **404** e non 403: per lui la board "non esiste", così non si rivela che l'id è valido.
 Lo stesso vale per elementi di un'altra board usati in una richiesta (account, categoria, tag, entry).
