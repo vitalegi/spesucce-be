@@ -90,7 +90,7 @@ Convenzioni: account chiusi e categorie archiviate non si usano in operazioni nu
 positivi (il segno dipende dal tipo di categoria).
 
 ## Test
-- `./mvnw test` avvia Postgres 18.6 con Dev Services (serve Docker).
+- `./mvnw test` avvia Postgres 18.7 con Dev Services (serve Docker).
 - **Maven Central e 429**: CI e Dockerfile lanciano Maven con `scripts/mvn-retry.sh` (ripete solo i download rifiutati; con `MVN_CMD=./mvnw` per il wrapper) e la CI usa `actions/cache` su `~/.m2/repository` con chiave di ripiego. Test dello script: `scripts/test-mvn-retry.sh` (gira in CI).
 - Nei test l'autenticazione si simula con `@TestSecurity` / `@OidcSecurity`; il tenant OIDC e' disattivato nel profilo `test`.
 - Test delle API: estendere `support.ApiTest` con `@QuarkusTest @TestProfile(SandboxProfile.class)`; `as("utente")`
