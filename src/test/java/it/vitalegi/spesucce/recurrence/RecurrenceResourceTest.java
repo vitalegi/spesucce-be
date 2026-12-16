@@ -352,4 +352,17 @@ class RecurrenceResourceTest extends ApiTest {
         // then
         assertThat(response.statusCode()).isEqualTo(409);
     }
+
+    @Test
+    void given_authorWithDisplayName_when_get_then_createdByIsTheDisplayName() {
+        // given
+        long recurrenceId = createRecurrence(recurrence("MONTHLY", "2026-01-31", null, "800"));
+        rename("bob", "Roberto");
+
+        // when
+        Response response = as("bob").when().get("/boards/{id}/recurrences/{recurrenceId}", boardId, recurrenceId);
+
+        // then
+        assertThat(response.jsonPath().getString("createdBy")).isEqualTo("Roberto");
+    }
 }

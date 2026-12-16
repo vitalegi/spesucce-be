@@ -244,4 +244,21 @@ class EntryResourceTest extends EntryFixture {
         assertThat(response.jsonPath().getString("createdBy")).isEqualTo("alice");
         assertThat(response.jsonPath().getString("updatedBy")).isEqualTo("bob");
     }
+
+    @Test
+    void given_authorsWithDisplayNames_when_get_then_authorsAreDisplayNames() {
+        // given
+        long entryId = createEntry("alice", entry("2026-11-20", intesa, spesa, "10", null, List.of()));
+        as("bob").body(entry("2026-11-20", intesa, spesa, "11", null, List.of()))
+                .when().put("/boards/{id}/entries/{entryId}", boardId, entryId).then().statusCode(200);
+        rename("alice", "Alice B.");
+        rename("bob", "Roberto");
+
+        // when
+        Response response = as("alice").when().get("/boards/{id}/entries/{entryId}", boardId, entryId);
+
+        // then
+        assertThat(response.jsonPath().getString("createdBy")).isEqualTo("Alice B.");
+        assertThat(response.jsonPath().getString("updatedBy")).isEqualTo("Roberto");
+    }
 }

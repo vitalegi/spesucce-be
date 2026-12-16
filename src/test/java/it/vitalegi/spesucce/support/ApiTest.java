@@ -39,6 +39,13 @@ public abstract class ApiTest {
                 .extract().jsonPath().getLong("id");
     }
 
+    /** {@code user} imposta il proprio nome visualizzato. */
+    protected void rename(String user, String displayName) {
+        as(user).body(java.util.Map.of("displayName", displayName))
+                .when().put("/users/me")
+                .then().statusCode(200);
+    }
+
     /** L'owner crea un invito e {@code user} lo accetta. */
     protected void join(long boardId, String owner, String user) {
         String token = as(owner).when().post("/boards/{id}/invites", boardId)

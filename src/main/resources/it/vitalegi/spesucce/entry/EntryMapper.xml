@@ -5,8 +5,8 @@
     <!-- Colonne di una entry (reale o occorrenza di una ricorrenza) da una sorgente con alias "e" -->
     <sql id="select">
         e.id, e.recurrence_id, e.board_id, e.entry_date AS date, e.account_id, e.category_id,
-        c.type AS category_type, e.amount, e.description, e.cashflow_months, cu.username AS created_by, e.created_at,
-        uu.username AS updated_by, e.updated_at
+        c.type AS category_type, e.amount, e.description, e.cashflow_months, COALESCE(cu.display_name, cu.username) AS created_by, e.created_at,
+        COALESCE(uu.display_name, uu.username) AS updated_by, e.updated_at
     </sql>
 
     <sql id="joins">
