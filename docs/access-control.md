@@ -36,3 +36,8 @@ Lo stesso vale per elementi di un'altra board usati in una richiesta (account, c
 | 404 | board / elemento inesistente o non accessibile; token d'invito sconosciuto; endpoint di una funzionalità disabilitata sulla board (obiettivi) |
 | 409 | account chiuso o categoria archiviata in un'operazione nuova o come preferito; chiusura di un account con ricorrenze attive dopo la data; nome duplicato; cancellazione di account o categoria con movimenti o ricorrenze; rimozione dell'owner; obiettivo di default doppio o intervallo sovrapposto nello stesso ambito; disabilitazione degli obiettivi con obiettivi esistenti senza `confirmDataLoss` (con il conteggio) |
 | 410 | invito scaduto o già usato |
+
+
+## Verifica del nome dell'host (chiamate in uscita)
+
+Il log "Default SSL endpoint verification has been disabled" viene da Quarkus (`NettyProcessor` imposta `io.netty.handler.ssl.defaultEndpointVerificationAlgorithm=NONE`, solo il default di Netty). Il client OIDC che scarica le chiavi pubbliche controlla comunque l'host (TLS registry di Quarkus, algoritmo `HTTPS`): `OidcHostnameVerificationTest` verifica che un certificato fidato ma valido per un altro nome venga rifiutato. Il messaggio si puo' ignorare; la proprieta' non va impostata a mano.
