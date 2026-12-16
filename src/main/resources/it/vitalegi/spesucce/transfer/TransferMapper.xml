@@ -4,7 +4,7 @@
 
     <sql id="columns">
         t.id, t.board_id, t.transfer_date AS date, t.from_account_id, t.to_account_id, t.amount, t.description,
-        cu.username AS created_by, t.created_at, uu.username AS updated_by, t.updated_at
+        COALESCE(cu.display_name, cu.username) AS created_by, t.created_at, COALESCE(uu.display_name, uu.username) AS updated_by, t.updated_at
         FROM transfer t
         JOIN app_user cu ON cu.id = t.created_by
         JOIN app_user uu ON uu.id = t.updated_by

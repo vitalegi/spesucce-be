@@ -7,6 +7,8 @@ import it.vitalegi.spesucce.support.ApiTest;
 import it.vitalegi.spesucce.support.SandboxProfile;
 import org.junit.jupiter.api.Test;
 
+import java.util.Map;
+
 import static org.assertj.core.api.Assertions.assertThat;
 
 @QuarkusTest
@@ -62,5 +64,59 @@ class UserResourceTest extends ApiTest {
 
         // then
         assertThat(response.statusCode()).isEqualTo(401);
+    }
+
+    @Test
+    void given_newUser_when_getMe_then_displayNameDefaultsToUsername() {
+        // given
+        String sub = "carla";
+
+        // when
+        Response response = as(sub).when().get("/users/me");
+
+        // then
+        assertThat(response.jsonPath().getString("username")).isEqualTo("carla");
+        assertThat(response.jsonPath().getString("displayName")).isEqualTo("carla");
+    }
+
+    @Test
+    void given_displayName_when_putMe_then_itIsSavedTrimmedAndReturned() {
+        // given
+        as("carla").when().get("/users/me").then().statusCode(200);
+
+        // when
+        Response response = as("carla").body(Map.of("displayName", "  Carla Rossi ")).when().put("/users/me");
+
+        // then
+        assertThat(response.statusCode()).isEqualTo(200);
+        assertThat(response.jsonPath().getString("displayName")).isEqualTo("Carla Rossi");
+        assertThat(response.jsonPath().getString("username")).isEqualTo("carla");
+        assertThat(as("carla").when().get("/users/me").jsonPath().getString("displayName")).isEqualTo("Carla Rossi");
+    }
+
+    @Test
+    void given_customDisplayName_when_putBlank_then_itFallsBackToUsername() {
+        // given
+        rename("carla", "Carla Rossi");
+
+        // when
+        Response response = as("carla").body(Map.of("displayName", "   ")).when().put("/users/me");
+
+        // then
+        assertThat(response.statusCode()).isEqualTo(200);
+        assertThat(response.jsonPath().getString("displayName")).isEqualTo("carla");
+    }
+
+    @Test
+    void given_displayNameOver100Chars_when_putMe_then_returns400AndNameIsUnchanged() {
+        // given
+        rename("carla", "Carla Rossi");
+
+        // when
+        Response response = as("carla").body(Map.of("displayName", "x".repeat(101))).when().put("/users/me");
+
+        // then
+        assertThat(response.statusCode()).isEqualTo(400);
+        assertThat(as("carla").when().get("/users/me").jsonPath().getString("displayName")).isEqualTo("Carla Rossi");
     }
 }

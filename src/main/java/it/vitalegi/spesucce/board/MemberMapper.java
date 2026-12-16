@@ -14,7 +14,7 @@ import java.util.List;
 public interface MemberMapper {
 
     @Select("""
-            SELECT m.user_id, u.username, m.role, m.joined_at
+            SELECT m.user_id, u.username, COALESCE(u.display_name, u.username) AS display_name, m.role, m.joined_at
             FROM board_member m JOIN app_user u ON u.id = m.user_id
             WHERE m.board_id = #{boardId}
             ORDER BY m.joined_at, m.user_id

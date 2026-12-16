@@ -32,7 +32,15 @@ sequenceDiagram
 
 Alla prima richiesta autenticata che ha bisogno dell'utente (`UserService.current()`), si cerca `app_user` per `sub`;
 se manca viene creato (`INSERT ... ON CONFLICT DO NOTHING`, sicuro con richieste concorrenti). Il risultato è
-memorizzato per la durata della richiesta. `GET /users/me` restituisce l'utente.
+memorizzato per la durata della richiesta. `GET /users/me` restituisce l'utente `{id, sub, username, displayName}`.
+
+## Nome visualizzato
+
+`PUT /users/me {displayName}` (l'utente stesso): il nome viene salvato senza spazi iniziali e finali, al massimo 100
+caratteri (altrimenti 400); vuoto o `null` torna allo username di Cognito. Il nome visualizzato (o lo username, se non
+impostato) è quello che compare ovunque si mostra un utente: `displayName` nell'elenco dei membri, `user` nell'audit
+log, `createdBy`/`updatedBy` di movimenti, trasferimenti e ricorrenze. Il nome si legge al momento della richiesta,
+quindi un cambio vale anche per le righe già scritte. La modifica non è legata a una board e non entra nell'audit log.
 
 ## Ciclo di vita della board
 
@@ -85,7 +93,7 @@ sequenceDiagram
     end
 ```
 
-- `GET /boards/{id}/members`: elenco con ruolo.
+- `GET /boards/{id}/members`: elenco `{userId, username, displayName, role, joinedAt}`.
 - `DELETE /boards/{id}/members/{userId}` (owner): l'owner non è rimovibile (409); account e movimenti restano.
 
 ## Anagrafiche
