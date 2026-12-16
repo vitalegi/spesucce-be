@@ -54,7 +54,7 @@ public class BoardService {
         access.requireOwner(boardId);
         mapper.update(boardId, request.name().trim(), request.currency());
         BoardView board = access.requireMember(boardId);
-        audit.log(boardId, AuditEntityType.BOARD, boardId, AuditAction.UPDATE, board);
+        audit.log(boardId, AuditEntityType.BOARD, boardId, AuditAction.UPDATE, snapshot(board));
         return board;
     }
 
@@ -77,14 +77,33 @@ public class BoardService {
         }
         mapper.setGoalsEnabled(boardId, request.goals());
         BoardView updated = access.requireMember(boardId);
-        audit.log(boardId, AuditEntityType.BOARD, boardId, AuditAction.UPDATE, updated);
+        audit.log(boardId, AuditEntityType.BOARD, boardId, AuditAction.UPDATE, snapshot(updated));
         return updated;
+    }
+
+    /** Colore della board per l'utente corrente: preferenza personale, gli altri membri non la vedono (niente audit). */
+    public BoardView updateColor(long boardId, String color) {
+        access.requireMember(boardId);
+        mapper.setColor(boardId, userService.currentId(), color);
+        return access.requireMember(boardId);
     }
 
     @Transactional
     public void delete(long boardId) {
         access.requireOwner(boardId);
-        audit.log(boardId, AuditEntityType.BOARD, boardId, AuditAction.DELETE, access.requireMember(boardId));
+        audit.log(boardId, AuditEntityType.BOARD, boardId, AuditAction.DELETE, snapshot(access.requireMember(boardId)));
         mapper.softDelete(boardId);
+    }
+
+    /** Istantanea per l'audit log, visibile a tutti i membri: senza il colore, che e' una preferenza personale. */
+    private static Map<String, Object> snapshot(BoardView board) {
+        Map<String, Object> data = new java.util.LinkedHashMap<>();
+        data.put("id", board.getId());
+        data.put("name", board.getName());
+        data.put("currency", board.getCurrency());
+        data.put("role", board.getRole());
+        data.put("createdAt", board.getCreatedAt());
+        data.put("features", board.getFeatures());
+        return data;
     }
 }

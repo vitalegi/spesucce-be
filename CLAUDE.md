@@ -69,7 +69,7 @@ Stack standard, architettura e convenzioni comuni (Docker, rilascio, autenticazi
 | Risorsa | Endpoint | Chi |
 |---|---|---|
 | Utente | `GET /users/me` (creato al primo accesso) | autenticato |
-| Board | `POST/GET /boards` (`features: {goals}`), `GET/PUT/DELETE /boards/{id}` (delete logica, purge dopo 30 gg all'avvio), `PUT .../features` `{goals, confirmDataLoss?}` (409 con conteggio se ci sono dati) | membri; modifica/cancella owner |
+| Board | `POST/GET /boards` (`features: {goals}`), `GET/PUT/DELETE /boards/{id}` (delete logica, purge dopo 30 gg all'avvio), `PUT .../features` `{goals, confirmDataLoss?}` (409 con conteggio se ci sono dati), `PUT .../color` `{color}` (personale, palette Tailwind, null = nessuno) | membri; modifica/cancella owner |
 | Inviti | `POST /boards/{id}/invites` (monouso, 7 gg), `POST /invites/{token}/accept` (404/410) | owner / autenticato |
 | Membri | `GET /boards/{id}/members`, `DELETE /boards/{id}/members/{userId}` | membri / owner |
 | Account | `GET/POST /boards/{id}/accounts`, `PUT/DELETE .../{accountId}` (409 se ha entry, trasferimenti o ricorrenze), `POST .../{accountId}/close` `{closedAt?}` / `reopen` | membri / owner |

@@ -38,10 +38,17 @@ memorizzato per la durata della richiesta. `GET /users/me` restituisce l'utente.
 
 1. `POST /boards {name, currency, features?: {goals}}`: crea la board e l'utente ne diventa **owner** (stessa
    transazione). Senza `features` tutte le funzionalità opzionali sono abilitate.
-2. `GET /boards`: board non cancellate di cui l'utente è membro, con il suo ruolo e `features`.
+2. `GET /boards`: board non cancellate di cui l'utente è membro, con il suo ruolo, `features` e il suo `color`.
 3. `PUT /boards/{id}` (owner): nome e valuta (le funzionalità non cambiano).
 4. `DELETE /boards/{id}` (owner): **cancellazione logica**; la board sparisce per tutti.
 5. All'avvio dell'applicazione le board cancellate da più di 30 giorni vengono eliminate con tutti i dati.
+
+### Colore personale
+
+`PUT /boards/{id}/color {color}` (qualsiasi membro): il colore con cui **l'utente** vuole riconoscere la board, per
+distinguere più board a colpo d'occhio. È una preferenza personale: ogni membro ha il suo, gli altri non lo vedono, non
+entra nell'audit log (anche l'istantanea della board nell'audit non lo contiene). Valori: i 17 colori della palette di
+Tailwind (vedi `board_member.color`), `null` = nessun colore; altri valori → 400. Restituisce la board aggiornata.
 
 ### Funzionalità della board
 

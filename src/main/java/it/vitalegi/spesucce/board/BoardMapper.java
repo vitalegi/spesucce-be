@@ -25,7 +25,7 @@ public interface BoardMapper {
     void insertMember(@Param("boardId") long boardId, @Param("userId") long userId, @Param("role") BoardRole role);
 
     @Select("""
-            SELECT b.id, b.name, b.currency, b.created_at, b.goals_enabled, m.role
+            SELECT b.id, b.name, b.currency, b.created_at, b.goals_enabled, m.role, m.color
             FROM board b JOIN board_member m ON m.board_id = b.id
             WHERE m.user_id = #{userId} AND b.deleted_at IS NULL
             ORDER BY lower(b.name), b.id
@@ -33,7 +33,7 @@ public interface BoardMapper {
     List<BoardView> findByUser(@Param("userId") long userId);
 
     @Select("""
-            SELECT b.id, b.name, b.currency, b.created_at, b.goals_enabled, m.role
+            SELECT b.id, b.name, b.currency, b.created_at, b.goals_enabled, m.role, m.color
             FROM board b JOIN board_member m ON m.board_id = b.id
             WHERE b.id = #{boardId} AND m.user_id = #{userId} AND b.deleted_at IS NULL
             """)
@@ -58,4 +58,9 @@ public interface BoardMapper {
             DELETE FROM board WHERE deleted_at < now() - make_interval(days => #{days})
             """)
     int purgeDeletedBefore(@Param("days") int days);
+
+    @Update("""
+            UPDATE board_member SET color = #{color} WHERE board_id = #{boardId} AND user_id = #{userId}
+            """)
+    int setColor(@Param("boardId") long boardId, @Param("userId") long userId, @Param("color") String color);
 }
