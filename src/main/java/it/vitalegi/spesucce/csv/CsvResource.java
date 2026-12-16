@@ -50,22 +50,6 @@ public class CsvResource {
         return service.importText(boardId, SpesucceFormat.TRANSFERS, body);
     }
 
-    @POST
-    @Path("/import/cosucce")
-    @Consumes({MediaType.TEXT_PLAIN, "text/csv", "text/tab-separated-values"})
-    @Produces(MediaType.APPLICATION_JSON)
-    public ImportResult importCosucce(@PathParam("boardId") long boardId, String body) {
-        return service.importText(boardId, CosucceFormat.INSTANCE, body);
-    }
-
-    @POST
-    @Path("/import/budget-buddy")
-    @Consumes({MediaType.TEXT_PLAIN, "text/csv"})
-    @Produces(MediaType.APPLICATION_JSON)
-    public ImportResult importBudgetBuddy(@PathParam("boardId") long boardId, String body) {
-        return service.importText(boardId, BudgetBuddyFormat.INSTANCE, body);
-    }
-
     private static Response attachment(String csv, String filename) {
         return Response.ok(csv).header("Content-Disposition", "attachment; filename=\"" + filename + "\"").build();
     }

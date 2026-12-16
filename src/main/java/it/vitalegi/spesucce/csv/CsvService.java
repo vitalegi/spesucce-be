@@ -6,7 +6,6 @@ import it.vitalegi.spesucce.audit.AuditAction;
 import it.vitalegi.spesucce.audit.AuditEntityType;
 import it.vitalegi.spesucce.audit.AuditService;
 import it.vitalegi.spesucce.board.BoardAccess;
-import it.vitalegi.spesucce.board.BoardView;
 import it.vitalegi.spesucce.category.Category;
 import it.vitalegi.spesucce.category.CategoryMapper;
 import it.vitalegi.spesucce.category.CategoryType;
@@ -80,8 +79,8 @@ public class CsvService {
      */
     @Transactional
     public ImportResult importText(long boardId, ImportFormat format, String text) {
-        BoardView board = access.requireOwner(boardId);
-        ParsedImport parsed = format.parse(text, board.getCurrency());
+        access.requireOwner(boardId);
+        ParsedImport parsed = format.parse(text);
         if (!parsed.errors().isEmpty()) {
             throw new ImportException(parsed.errors());
         }
@@ -107,8 +106,7 @@ public class CsvService {
                 }
             }
         }
-        return new ImportResult(entries, transfers, refs.createdAccounts, refs.createdCategories, refs.createdTags,
-                parsed.skipped());
+        return new ImportResult(entries, transfers, refs.createdAccounts, refs.createdCategories, refs.createdTags);
     }
 
     /** Righe che usano un account chiuso o una categoria archiviata (confronto per nome senza maiuscole). */

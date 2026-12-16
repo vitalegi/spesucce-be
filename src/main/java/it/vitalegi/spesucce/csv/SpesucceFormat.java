@@ -26,12 +26,12 @@ public final class SpesucceFormat {
 
     public static final ImportFormat ENTRIES = new ImportFormat() {
         @Override
-        char separator(String text) {
+        char separator() {
             return SEPARATOR;
         }
 
         @Override
-        Optional<ImportRow> read(CsvParser.Row row, String boardCurrency) {
+        Optional<ImportRow> read(CsvParser.Row row) {
             requireColumns(row, 5);
             CategoryType type;
             try {
@@ -53,7 +53,7 @@ public final class SpesucceFormat {
                 }
             }
             return Optional.of(new ImportRow.EntryRow(row.line(),
-                    Dates.parse(required(row, 0, "date"), List.of(Dates.ISO)),
+                    Dates.parse(required(row, 0, "date")),
                     required(row, 1, "account"), required(row, 2, "category"), type,
                     positive(Amounts.parse(required(row, 4, "amount"))), optional(row.get(5)), tags, months));
         }
@@ -61,12 +61,12 @@ public final class SpesucceFormat {
 
     public static final ImportFormat TRANSFERS = new ImportFormat() {
         @Override
-        char separator(String text) {
+        char separator() {
             return SEPARATOR;
         }
 
         @Override
-        Optional<ImportRow> read(CsvParser.Row row, String boardCurrency) {
+        Optional<ImportRow> read(CsvParser.Row row) {
             requireColumns(row, 4);
             String from = required(row, 1, "fromAccount");
             String to = required(row, 2, "toAccount");
@@ -74,7 +74,7 @@ public final class SpesucceFormat {
                 throw new IllegalArgumentException("Origine e destinazione coincidono");
             }
             return Optional.of(new ImportRow.TransferRow(row.line(),
-                    Dates.parse(required(row, 0, "date"), List.of(Dates.ISO)), from, to,
+                    Dates.parse(required(row, 0, "date")), from, to,
                     positive(Amounts.parse(required(row, 3, "amount"))), optional(row.get(4))));
         }
     };

@@ -39,10 +39,10 @@ class CsvParserTest {
     @Test
     void given_blankLines_when_parse_then_theyAreSkipped() {
         // given
-        String text = "a\tb\n\n   \nc\td\n";
+        String text = "a;b\n\n   \nc;d\n";
 
         // when
-        List<CsvParser.Row> rows = CsvParser.parse(text, '\t');
+        List<CsvParser.Row> rows = CsvParser.parse(text, ';');
 
         // then
         assertThat(rows).extracting(CsvParser.Row::line).containsExactly(1, 4);

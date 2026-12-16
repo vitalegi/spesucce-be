@@ -7,6 +7,8 @@ import it.vitalegi.spesucce.support.ApiTest;
 import it.vitalegi.spesucce.support.SandboxProfile;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import java.math.BigDecimal;
 import java.util.HashMap;
@@ -112,6 +114,7 @@ class CsvResourceTest extends ApiTest {
         assertThat(response.jsonPath().getInt("createdAccounts")).isEqualTo(2);
         assertThat(response.jsonPath().getInt("createdCategories")).isEqualTo(2);
         assertThat(response.jsonPath().getInt("createdTags")).isEqualTo(1);
+        assertThat(response.jsonPath().getMap("$")).doesNotContainKey("skipped");
         assertThat(summary(target, "expense")).isEqualByComparingTo("12.5");
         assertThat(summary(target, "income")).isEqualByComparingTo("2000");
     }
@@ -184,95 +187,17 @@ class CsvResourceTest extends ApiTest {
         assertThat(response.statusCode()).isEqualTo(404);
     }
 
-    @Test
-    void given_cosucceTsv_when_import_then_usernamesBecomeAccountsAndCategoriesAreExpenses() {
+    @ParameterizedTest
+    @ValueSource(strings = {"cosucce", "budget-buddy"})
+    void given_removedImportFormat_when_import_then_returns404AndNothingIsImported(String format) {
         // given
-        String tsv = "06/01/2023\t50,15 € \tBollette\tGas 2023-01\tgiorgio\n"
-                + "07/01/2023\t1.200,00 €\tAffitto\tGennaio\tfederica\n";
+        String csv = "2023/01/06;giorgio;Bollette;Gas;50.15;12\n";
 
         // when
-        Response response = importText("alice", boardId, "cosucce", tsv);
+        Response response = importText("alice", boardId, format, csv);
 
         // then
-        assertThat(response.statusCode()).isEqualTo(200);
-        assertThat(response.jsonPath().getInt("entries")).isEqualTo(2);
-        assertThat(response.jsonPath().getInt("createdAccounts")).isEqualTo(2);
-        assertThat(response.jsonPath().getInt("createdCategories")).isEqualTo(2);
-        assertThat(summary(boardId, "expense")).isEqualByComparingTo("1250.15");
-    }
-
-    @Test
-    void given_cosucceExport_when_import_then_rowsAreRead() {
-        // given
-        String csv = "2023/01/06;giorgio;Bollette;Gas;50.15;12\n2023/01/07;Intesa;Spesa;Pane;3;13\n";
-
-        // when
-        Response response = importText("alice", boardId, "cosucce", csv);
-
-        // then
-        assertThat(response.jsonPath().getInt("entries")).isEqualTo(2);
-        assertThat(response.jsonPath().getInt("createdAccounts")).isEqualTo(1);
-        assertThat(summary(boardId, "expense")).isEqualByComparingTo("53.15");
-    }
-
-    @Test
-    void given_cosucceNegativeAmount_when_import_then_rowIsSkippedAndReported() {
-        // given
-        String tsv = "06/01/2023\t50,15 €\tBollette\tGas\tgiorgio\n06/01/2023\t-20,00 €\tPareggio\t\tfederica\n";
-
-        // when
-        Response response = importText("alice", boardId, "cosucce", tsv);
-
-        // then
-        assertThat(response.statusCode()).isEqualTo(200);
-        assertThat(response.jsonPath().getInt("entries")).isEqualTo(1);
-        assertThat(response.jsonPath().getList("skipped.line", Integer.class)).containsExactly(2);
-    }
-
-    @Test
-    void given_budgetBuddyCsv_when_import_then_debitIsExpenseCreditIsIncomeAndBothIsTransfer() {
-        // given
-        String csv = "date;debit account;credit account;category;amount;currency;description\n"
-                + "2026-01-10;Intesa;;Spesa;30.5;EUR;supermercato\n"
-                + "2026-01-27;;Intesa;Stipendio;2000;EUR;\n"
-                + "2026-01-28;Intesa;Directa;Investimenti;500;EUR;PAC\n";
-
-        // when
-        Response response = importText("alice", boardId, "budget-buddy", csv);
-
-        // then
-        assertThat(response.statusCode()).isEqualTo(200);
-        assertThat(response.jsonPath().getInt("entries")).isEqualTo(2);
-        assertThat(response.jsonPath().getInt("transfers")).isEqualTo(1);
-        assertThat(response.jsonPath().getInt("createdAccounts")).isEqualTo(1);
-        assertThat(summary(boardId, "expense")).isEqualByComparingTo("30.5");
-        assertThat(summary(boardId, "income")).isEqualByComparingTo("2000");
-    }
-
-    @Test
-    void given_budgetBuddyRowWithoutAccounts_when_import_then_returns400() {
-        // given
-        String csv = "date;debit account;credit account;category;amount;currency;description\n"
-                + "2026-01-10;;;Spesa;30.5;EUR;\n";
-
-        // when
-        Response response = importText("alice", boardId, "budget-buddy", csv);
-
-        // then
-        assertThat(response.statusCode()).isEqualTo(400);
-        assertThat(response.jsonPath().getList("errors.line", Integer.class)).containsExactly(2);
-    }
-
-    @Test
-    void given_budgetBuddyOtherCurrency_when_import_then_returns400() {
-        // given
-        String csv = "date;debit account;credit account;category;amount;currency;description\n"
-                + "2026-01-10;Intesa;;Spesa;30.5;USD;\n";
-
-        // when
-        Response response = importText("alice", boardId, "budget-buddy", csv);
-
-        // then
-        assertThat(response.statusCode()).isEqualTo(400);
+        assertThat(response.statusCode()).isEqualTo(404);
+        assertThat(summary(boardId, "expense")).isEqualByComparingTo("0");
     }
 }
