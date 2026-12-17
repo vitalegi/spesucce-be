@@ -113,7 +113,7 @@ nello storico, nei filtri, nell'elenco dei movimenti, nelle statistiche, negli o
 - `POST /boards/{id}/accounts/{accountId}/close` `{closedAt?}` (owner; senza data = oggi) e `.../reopen`;
   `POST /boards/{id}/categories/{categoryId}/archive` e `.../restore` (owner). Rispondono con l'elemento aggiornato e
   lasciano una riga nell'audit log.
-- La chiusura è **rifiutata (409)** se l'account ha ricorrenze che generano ancora occorrenze dopo la data di
+- La chiusura è **rifiutata (409)** se l'account ha ricorrenze (di entry o di trasferimenti) che generano ancora occorrenze dopo la data di
   chiusura (senza fine o con fine successiva): prima vanno terminate o spostate.
 - Alla chiusura l'account smette di essere il **preferito** di chiunque l'avesse scelto; non può tornare preferito
   finché è chiuso (409).
@@ -165,7 +165,7 @@ Sono **atomiche**: se anche una sola entry non appartiene alla board non cambia 
 - `POST` / `PUT .../{transferId}`: data, `fromAccountId`, `toAccountId` (diversi, altrimenti 400; della stessa board,
   altrimenti 404), importo > 0, descrizione opzionale. Autore in `created_by` / `updated_by`.
 - `GET`: elenco paginato (`page`, `size` ≤ 200), più recenti prima; filtri `accountId` (trasferimenti in cui l'account
-  è origine **o** destinazione), `from`, `to`.
+  è origine **o** destinazione), `from`, `to`. Comprende le occorrenze dei trasferimenti ricorrenti (vedi sotto).
 - `DELETE .../{transferId}`.
 
 Un account con trasferimenti non è cancellabile (409), come per le entry.
@@ -190,6 +190,20 @@ categoryId, amount, description?, tagIds?}`; riferimenti di altre board 404, `en
   non si vedono); filtri, ricerca e ordinamenti valgono anche per loro (i tag sono quelli della serie). Le operazioni
   in blocco e `GET/PUT/DELETE /entries/{id}` riguardano solo le entry reali;
 - saldi, statistiche (senza `to`: fino a oggi) e stato degli obiettivi.
+
+### Trasferimenti ricorrenti
+
+`/boards/{id}/transfer-recurrences` (ogni membro): `{frequency: WEEKLY|MONTHLY, startDate, endDate?, fromAccountId,
+toAccountId, amount, description?}`; account uguali o `endDate < startDate` 400, account di altre board 404.
+`GET` (elenco), `GET/POST`, `PUT/DELETE .../{recurrenceId}` con `?scope=ALL|FUTURE&from` come le ricorrenze delle
+entry. Audit log con `entityType=TRANSFER_RECURRENCE`.
+
+**Le occorrenze contano come trasferimenti**, mai come spese:
+- `GET /transfers`: compaiono con `id` null e `recurrenceId`, fino a `to` (senza `to` fino a oggi); `GET/PUT/DELETE
+  /transfers/{id}` riguardano solo i trasferimenti reali;
+- saldi e andamento del saldo, statistiche per account (`transfersIn`, `transfersOut`, `netExpense`) e stato degli
+  obiettivi (anche il cumulato, fino a oggi);
+- non entrano nei totali per categoria, nell'andamento di entrate/uscite, nel cashflow e nell'export CSV.
 
 ## Cashflow
 
@@ -239,7 +253,7 @@ nulla. Ogni entry, trasferimento e anagrafica creati finiscono nell'audit log. A
 ## Saldi e statistiche
 
 Tutti gli endpoint sono per i membri della board. "Entry" comprende anche le occorrenze delle ricorrenze fino alla
-data considerata. Convenzioni di calcolo:
+data considerata, "trasferimenti" le occorrenze dei trasferimenti ricorrenti. Convenzioni di calcolo:
 - **saldo di un account** a una data = saldo iniziale + entrate − uscite + trasferimenti in entrata − trasferimenti
   in uscita, considerando i movimenti fino a quella data inclusa;
 - **totali della board e per categoria**: solo entry (i trasferimenti non sono spese né entrate);
@@ -301,5 +315,5 @@ sono riportate in `uncoveredExpense`.
 Risposta: `{from, to, uncoveredExpense, accounts: [{accountId, spent, expected, difference}], cumulative: [...]}`, dove
 `accounts` è il periodo richiesto e `cumulative` è il saldo su **tutta la storia della board**, indipendente dal
 periodo, come il riepilogo di cosucce: tutte le entry e i trasferimenti, anche con data futura, e le occorrenze delle
-ricorrenze solo fino a oggi (quelle future non sono ancora avvenute). Importi arrotondati a 6 decimali; tutti gli account della board compaiono,
+ricorrenze (di entry e di trasferimenti) solo fino a oggi (quelle future non sono ancora avvenute). Importi arrotondati a 6 decimali; tutti gli account della board compaiono,
 anche a zero.

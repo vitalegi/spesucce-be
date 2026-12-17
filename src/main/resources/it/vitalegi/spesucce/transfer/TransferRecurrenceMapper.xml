@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="it.vitalegi.spesucce.transfer.TransferRecurrenceMapper">
+
+    <!-- Occorrenze dei trasferimenti ricorrenti della board #{boardId} fino a ${until} incluso -->
+    <sql id="occurrences">
+        SELECT NULL::bigint AS id, r.id AS recurrence_id, r.board_id, o.occurrence_date AS transfer_date,
+               r.from_account_id, r.to_account_id, r.amount, r.description,
+               r.created_by, r.created_at, r.updated_by, r.updated_at
+        FROM transfer_recurrence r
+        <include refid="it.vitalegi.spesucce.recurrence.RecurrenceMapper.series">
+            <property name="until" value="${until}"/>
+        </include>
+        WHERE r.board_id = #{boardId} AND o.occurrence_date &lt;= b.bound
+    </sql>
+
+    <sql id="realTransfers">
+        SELECT t.id, NULL::bigint AS recurrence_id, t.board_id, t.transfer_date, t.from_account_id, t.to_account_id,
+               t.amount, t.description, t.created_by, t.created_at, t.updated_by, t.updated_at
+        FROM transfer t WHERE t.board_id = #{boardId}
+    </sql>
+
+    <!--
+      Trasferimenti reali piu' occorrenze fino a ${until}: la sorgente dei trasferimenti per elenco, saldi, statistiche
+      per account e obiettivi (mai per le statistiche di spesa e il cashflow).
+    -->
+    <sql id="allTransfers">
+        <include refid="it.vitalegi.spesucce.transfer.TransferRecurrenceMapper.realTransfers"/>
+        UNION ALL
+        <include refid="it.vitalegi.spesucce.transfer.TransferRecurrenceMapper.occurrences">
+            <property name="until" value="${until}"/>
+        </include>
+    </sql>
+
+    <sql id="columns">
+        r.id, r.board_id, r.frequency, r.start_date, r.end_date, r.from_account_id, r.to_account_id, r.amount,
+        r.description, COALESCE(cu.display_name, cu.username) AS created_by, r.created_at,
+        COALESCE(uu.display_name, uu.username) AS updated_by, r.updated_at
+        FROM transfer_recurrence r
+        JOIN app_user cu ON cu.id = r.created_by
+        JOIN app_user uu ON uu.id = r.updated_by
+    </sql>
+
+    <select id="findByBoard" resultType="it.vitalegi.spesucce.transfer.TransferRecurrence">
+        SELECT <include refid="columns"/>
+        WHERE r.board_id = #{boardId}
+        ORDER BY r.start_date DESC, r.id DESC
+    </select>
+
+    <select id="find" resultType="it.vitalegi.spesucce.transfer.TransferRecurrence">
+        SELECT <include refid="columns"/>
+        WHERE r.board_id = #{boardId} AND r.id = #{recurrenceId}
+    </select>
+
+</mapper>

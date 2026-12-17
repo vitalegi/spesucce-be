@@ -47,15 +47,22 @@
         <include refid="range"><property name="dateColumn" value="e.entry_date"/></include>
     </sql>
 
+    <!-- Trasferimenti reali e occorrenze dei trasferimenti ricorrenti fino a "to" (senza "to": fino a oggi) -->
+    <sql id="transfers">
+        (<include refid="it.vitalegi.spesucce.transfer.TransferRecurrenceMapper.allTransfers">
+            <property name="until" value="COALESCE(#{to}::date, current_date)"/>
+        </include>) t
+    </sql>
+
     <select id="statusByAccount" resultType="it.vitalegi.spesucce.goal.AccountGoalStatus">
         WITH ce AS (<include refid="expensesWithGoal"/>),
         spent AS (
             SELECT account_id AS acc, amount AS v FROM ce WHERE goal_id IS NOT NULL
             UNION ALL
-            SELECT t.from_account_id, t.amount FROM transfer t WHERE t.board_id = #{boardId}
+            SELECT t.from_account_id, t.amount FROM <include refid="transfers"/> WHERE TRUE
             <include refid="range"><property name="dateColumn" value="t.transfer_date"/></include>
             UNION ALL
-            SELECT t.to_account_id, -t.amount FROM transfer t WHERE t.board_id = #{boardId}
+            SELECT t.to_account_id, -t.amount FROM <include refid="transfers"/> WHERE TRUE
             <include refid="range"><property name="dateColumn" value="t.transfer_date"/></include>
         ),
         expected AS (

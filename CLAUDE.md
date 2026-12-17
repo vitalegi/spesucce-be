@@ -81,6 +81,7 @@ Stack standard, architettura e convenzioni comuni (Docker, rilascio, autenticazi
 | Statistiche | `GET /boards/{id}/balances?date`, `GET .../stats/summary?from&to`, `.../stats/trend?from&to&granularity&groupBy`, `.../stats/balance-trend?from&to&granularity` | membri |
 | Obiettivi | `GET/POST /boards/{id}/goals`, `GET/PUT/DELETE .../{goalId}`, `GET .../goals/applicable?date&categoryId` (204 se nessuno), `GET .../goals/status?from&to` (periodo + cumulato); 404 se disabilitati sulla board | membri / owner |
 | Ricorrenze | `GET/POST /boards/{id}/recurrences`, `GET/PUT/DELETE .../{recurrenceId}` (`?scope=ALL\|FUTURE&from`), `GET .../recurrences/occurrences?from&to`; le occorrenze compaiono in entry, saldi, statistiche e obiettivi | membri |
+| Trasferimenti ricorrenti | `GET/POST /boards/{id}/transfer-recurrences`, `GET/PUT/DELETE .../{recurrenceId}` (`?scope=ALL\|FUTURE&from`); le occorrenze compaiono in trasferimenti, saldi, statistiche per account e obiettivi, mai tra le spese | membri |
 | Cashflow | `GET /boards/{id}/cashflow?from&to&groupBy=NONE\|CATEGORY` (entry con `cashflowMonths` spalmate su N mesi) | membri |
 | Audit log | `GET /boards/{id}/audit?entityType&entityId&action&page&size` (scritto da tutti i service, `AuditService.log`) | membri |
 | CSV | `GET /boards/{id}/export/entries\|transfers` (membri), `POST .../import/entries\|transfers` (owner, atomico, 400 con `errors`) | membri / owner |

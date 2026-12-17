@@ -3,25 +3,33 @@
 <mapper namespace="it.vitalegi.spesucce.recurrence.RecurrenceMapper">
 
     <!--
-      Occorrenze delle ricorrenze della board #{boardId} fino alla data ${until} inclusa (espressione SQL interna:
-      un parametro con cast a date o una colonna, mai input concatenato). Mensili: start_date + n mesi, con il giorno
-      ridotto alla lunghezza del mese (31/01 -> 28/02 -> 31/03). Stesse colonne di "realEntries".
+      Date delle occorrenze della serie "r" fino a ${until} incluso (espressione SQL interna: un parametro con cast a
+      date o una colonna, mai input concatenato): colonna o.occurrence_date, da filtrare con
+      "o.occurrence_date &lt;= b.bound". Mensili: start_date + n mesi, con il giorno ridotto alla lunghezza del mese
+      (31/01 -> 28/02 -> 31/03). Vale per ogni tabella con frequency, start_date e end_date: recurrence e
+      transfer_recurrence.
     -->
-    <sql id="occurrences">
-        SELECT NULL::bigint AS id, r.id AS recurrence_id, r.board_id,
-               (r.start_date + n * CASE r.frequency WHEN 'WEEKLY' THEN interval '1 week'
-                                                     ELSE interval '1 month' END)::date AS entry_date,
-               r.account_id, r.category_id, r.amount, r.description, NULL::smallint AS cashflow_months,
-               r.created_by, r.created_at, r.updated_by, r.updated_at
-        FROM recurrence r
+    <sql id="series">
         CROSS JOIN LATERAL (SELECT LEAST(r.end_date, ${until}) AS bound) b
         CROSS JOIN LATERAL generate_series(0, CASE r.frequency
             WHEN 'WEEKLY' THEN (b.bound - r.start_date) / 7
             ELSE ((date_part('year', b.bound) - date_part('year', r.start_date)) * 12
                   + date_part('month', b.bound) - date_part('month', r.start_date))::int END) AS n
-        WHERE r.board_id = #{boardId}
-          AND (r.start_date + n * CASE r.frequency WHEN 'WEEKLY' THEN interval '1 week'
-                                                    ELSE interval '1 month' END)::date &lt;= b.bound
+        CROSS JOIN LATERAL (SELECT (r.start_date + n * CASE r.frequency WHEN 'WEEKLY' THEN interval '1 week'
+                                                                       ELSE interval '1 month' END)::date
+                                   AS occurrence_date) o
+    </sql>
+
+    <!-- Occorrenze delle ricorrenze della board #{boardId} fino a ${until} incluso. Stesse colonne di "realEntries". -->
+    <sql id="occurrences">
+        SELECT NULL::bigint AS id, r.id AS recurrence_id, r.board_id, o.occurrence_date AS entry_date,
+               r.account_id, r.category_id, r.amount, r.description, NULL::smallint AS cashflow_months,
+               r.created_by, r.created_at, r.updated_by, r.updated_at
+        FROM recurrence r
+        <include refid="it.vitalegi.spesucce.recurrence.RecurrenceMapper.series">
+            <property name="until" value="${until}"/>
+        </include>
+        WHERE r.board_id = #{boardId} AND o.occurrence_date &lt;= b.bound
     </sql>
 
     <sql id="realEntries">

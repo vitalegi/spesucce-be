@@ -6,10 +6,14 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
 
-/** Trasferimento tra due account della stessa board: nessuna categoria (modello B: conta nelle uscite nette). */
+/**
+ * Trasferimento tra due account della stessa board: nessuna categoria (modello B: conta nelle uscite nette). Le
+ * occorrenze dei trasferimenti ricorrenti hanno {@code id} null e {@code recurrenceId} valorizzato.
+ */
 @Data
 public class Transfer {
     private Long id;
+    private Long recurrenceId;
     private Long boardId;
     private LocalDate date;
     private Long fromAccountId;

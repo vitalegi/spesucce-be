@@ -11,6 +11,7 @@ import jakarta.transaction.Transactional;
 import it.vitalegi.spesucce.entry.EntryMapper;
 import it.vitalegi.spesucce.recurrence.RecurrenceMapper;
 import it.vitalegi.spesucce.transfer.TransferMapper;
+import it.vitalegi.spesucce.transfer.TransferRecurrenceMapper;
 import jakarta.ws.rs.ClientErrorException;
 import jakarta.ws.rs.NotFoundException;
 import jakarta.ws.rs.core.Response;
@@ -35,6 +36,9 @@ public class AccountService {
 
     @Inject
     RecurrenceMapper recurrenceMapper;
+
+    @Inject
+    TransferRecurrenceMapper transferRecurrenceMapper;
 
     @Inject
     UserService userService;
@@ -71,7 +75,8 @@ public class AccountService {
         access.requireOwner(boardId);
         Account account = requireAccount(boardId, accountId);
         if (entryMapper.existsForAccount(accountId) || transferMapper.existsForAccount(accountId)
-                || recurrenceMapper.existsForAccount(accountId)) {
+                || recurrenceMapper.existsForAccount(accountId)
+                || transferRecurrenceMapper.existsForAccount(accountId)) {
             throw new ClientErrorException("Account con movimenti: non cancellabile", Response.Status.CONFLICT);
         }
         mapper.delete(boardId, accountId);
@@ -80,14 +85,15 @@ public class AccountService {
 
     /**
      * Chiude l'account dalla data indicata (default oggi): non si potra' usare in operazioni nuove e non e' piu' il
-     * preferito di nessuno. Rifiutata (409) se ha ricorrenze che generano ancora occorrenze dopo la chiusura.
+     * preferito di nessuno. Rifiutata (409) se ha ricorrenze (di entry o di trasferimenti) che generano ancora occorrenze dopo la chiusura.
      */
     @Transactional
     public Account close(long boardId, long accountId, CloseAccountRequest request) {
         access.requireOwner(boardId);
         requireAccount(boardId, accountId);
         LocalDate closedAt = request == null || request.closedAt() == null ? LocalDate.now() : request.closedAt();
-        if (recurrenceMapper.existsActiveForAccountAfter(accountId, closedAt)) {
+        if (recurrenceMapper.existsActiveForAccountAfter(accountId, closedAt)
+                || transferRecurrenceMapper.existsActiveForAccountAfter(accountId, closedAt)) {
             throw new ClientErrorException("L'account ha ricorrenze attive dopo la data di chiusura: terminarle o"
                     + " spostarle prima di chiuderlo", Response.Status.CONFLICT);
         }
