@@ -93,7 +93,7 @@ public class RecurrenceService {
         access.requireMember(boardId);
         Recurrence current = requireRecurrence(boardId, recurrenceId);
         validateReferences(boardId, request, current);
-        if (splits(current, scope, from)) {
+        if (RecurrenceScope.splits(scope, current.getStartDate(), from)) {
             if (request.endDate() != null && request.endDate().isBefore(from)) {
                 throw new BadRequestException("endDate precedente all'occorrenza modificata");
             }
@@ -113,7 +113,7 @@ public class RecurrenceService {
     public void delete(long boardId, long recurrenceId, RecurrenceScope scope, LocalDate from) {
         access.requireMember(boardId);
         Recurrence current = requireRecurrence(boardId, recurrenceId);
-        if (splits(current, scope, from)) {
+        if (RecurrenceScope.splits(scope, current.getStartDate(), from)) {
             if (current.getEndDate() == null || !current.getEndDate().isBefore(from)) {
                 mapper.updateEndDate(boardId, recurrenceId, from.minusDays(1), userService.currentId());
                 logged(boardId, recurrenceId, AuditAction.UPDATE);
@@ -128,16 +128,6 @@ public class RecurrenceService {
         Recurrence recurrence = requireRecurrence(boardId, recurrenceId);
         audit.log(boardId, AuditEntityType.RECURRENCE, recurrenceId, action, recurrence);
         return recurrence;
-    }
-
-    private static boolean splits(Recurrence current, RecurrenceScope scope, LocalDate from) {
-        if (scope == null || scope == RecurrenceScope.ALL) {
-            return false;
-        }
-        if (from == null) {
-            throw new BadRequestException("Data dell'occorrenza obbligatoria (from)");
-        }
-        return from.isAfter(current.getStartDate());
     }
 
     private long insert(long boardId, RecurrenceRequest request, LocalDate startDate) {

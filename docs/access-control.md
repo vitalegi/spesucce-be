@@ -19,7 +19,7 @@ Il profilo (`GET/PUT /users/me`, nome visualizzato) è dell'utente autenticato: 
 | Inserire, modificare, cancellare movimenti (su **tutti** gli account) | ✅ | ✅ | 404 |
 | Operazioni in blocco sui movimenti | ✅ | ✅ | 404 |
 | Inserire, modificare, cancellare trasferimenti | ✅ | ✅ | 404 |
-| Gestire le ricorrenze | ✅ | ✅ | 404 |
+| Gestire le ricorrenze (di entry e di trasferimenti) | ✅ | ✅ | 404 |
 | Vedere saldi, statistiche e cashflow | ✅ | ✅ | 404 |
 | Vedere l'audit log | ✅ | ✅ | 404 |
 | Esportare entry e trasferimenti (CSV) | ✅ | ✅ | 404 |
@@ -32,11 +32,11 @@ Lo stesso vale per elementi di un'altra board usati in una richiesta (account, c
 
 | Codice | Quando |
 |---|---|
-| 400 | validazione fallita (campi mancanti, colore della board fuori palette, nome visualizzato oltre 100 caratteri, trasferimento con origine = destinazione, importi ≤ 0 o con più di 6 decimali, valuta non ISO, ordinamento non ammesso, paginazione fuori range, obiettivo con quote incomplete o che non sommano a 100, categoria di entrata in un obiettivo, una sola data, ricorrenza con fine prima dell'inizio o modifica "da qui in poi" senza data, filtri dell'audit log sconosciuti, file da importare con righe non valide: risposta con `errors`) |
+| 400 | validazione fallita (campi mancanti, colore della board fuori palette, nome visualizzato oltre 100 caratteri, trasferimento (anche ricorrente) con origine = destinazione, importi ≤ 0 o con più di 6 decimali, valuta non ISO, ordinamento non ammesso, paginazione fuori range, obiettivo con quote incomplete o che non sommano a 100, categoria di entrata in un obiettivo, una sola data, ricorrenza con fine prima dell'inizio o modifica "da qui in poi" senza data, filtri dell'audit log sconosciuti, file da importare con righe non valide: risposta con `errors`) |
 | 401 | utente non autenticato |
 | 403 | azione riservata all'owner |
 | 404 | board / elemento inesistente o non accessibile; token d'invito sconosciuto; endpoint di una funzionalità disabilitata sulla board (obiettivi) |
-| 409 | account chiuso o categoria archiviata in un'operazione nuova o come preferito; chiusura di un account con ricorrenze attive dopo la data; nome duplicato; cancellazione di account o categoria con movimenti o ricorrenze; rimozione dell'owner; obiettivo di default doppio o intervallo sovrapposto nello stesso ambito; disabilitazione degli obiettivi con obiettivi esistenti senza `confirmDataLoss` (con il conteggio) |
+| 409 | account chiuso o categoria archiviata in un'operazione nuova o come preferito; chiusura di un account con ricorrenze (anche di trasferimenti) attive dopo la data; nome duplicato; cancellazione di account o categoria con movimenti o ricorrenze; rimozione dell'owner; obiettivo di default doppio o intervallo sovrapposto nello stesso ambito; disabilitazione degli obiettivi con obiettivi esistenti senza `confirmDataLoss` (con il conteggio) |
 | 410 | invito scaduto o già usato |
 
 

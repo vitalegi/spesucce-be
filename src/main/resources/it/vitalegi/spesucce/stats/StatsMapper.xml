@@ -6,17 +6,19 @@
 -->
 <mapper namespace="it.vitalegi.spesucce.stats.StatsMapper">
 
-    <!-- Saldo dell'account "a" alla data ${balanceDate} (espressione SQL interna, mai input dell'utente) -->
+    <!--
+      Saldo dell'account "a" alla data ${balanceDate} (espressione SQL interna, mai input dell'utente): entry e
+      trasferimenti, comprese le occorrenze delle ricorrenze fino a quella data.
+    -->
     <sql id="balance">
         a.initial_balance
         + COALESCE((SELECT SUM(CASE WHEN c.type = 'INCOME' THEN e.amount ELSE -e.amount END)
                     FROM (<include refid="it.vitalegi.spesucce.recurrence.RecurrenceMapper.allEntries"><property name="until" value="${balanceDate}"/></include>) e
                     JOIN category c ON c.id = e.category_id
                     WHERE e.account_id = a.id AND e.entry_date &lt;= ${balanceDate}), 0)
-        + COALESCE((SELECT SUM(t.amount) FROM transfer t
-                    WHERE t.to_account_id = a.id AND t.transfer_date &lt;= ${balanceDate}), 0)
-        - COALESCE((SELECT SUM(t.amount) FROM transfer t
-                    WHERE t.from_account_id = a.id AND t.transfer_date &lt;= ${balanceDate}), 0)
+        + COALESCE((SELECT SUM(CASE WHEN t.to_account_id = a.id THEN t.amount ELSE -t.amount END)
+                    FROM (<include refid="it.vitalegi.spesucce.transfer.TransferRecurrenceMapper.allTransfers"><property name="until" value="${balanceDate}"/></include>) t
+                    WHERE a.id IN (t.from_account_id, t.to_account_id) AND t.transfer_date &lt;= ${balanceDate}), 0)
     </sql>
 
     <!-- Entry reali e occorrenze fino a "to" (senza "to": fino a oggi) -->
@@ -29,6 +31,13 @@
     <sql id="entryRange">
         <if test="from != null">AND e.entry_date &gt;= #{from}</if>
         <if test="to != null">AND e.entry_date &lt;= #{to}</if>
+    </sql>
+
+    <!-- Trasferimenti reali e occorrenze fino a "to" (senza "to": fino a oggi) -->
+    <sql id="transfers">
+        (<include refid="it.vitalegi.spesucce.transfer.TransferRecurrenceMapper.allTransfers">
+            <property name="until" value="COALESCE(#{to}::date, current_date)"/>
+        </include>) t
     </sql>
 
     <sql id="transferRange">
@@ -45,11 +54,11 @@
         FROM <include refid="entries"/> JOIN category c ON c.id = e.category_id
         WHERE TRUE <include refid="entryRange"/>
         UNION ALL
-        SELECT ${transferPeriod}, t.from_account_id, 0, 0, 0, t.amount FROM transfer t
-        WHERE t.board_id = #{boardId} <include refid="transferRange"/>
+        SELECT ${transferPeriod}, t.from_account_id, 0, 0, 0, t.amount FROM <include refid="transfers"/>
+        WHERE TRUE <include refid="transferRange"/>
         UNION ALL
-        SELECT ${transferPeriod}, t.to_account_id, 0, 0, t.amount, 0 FROM transfer t
-        WHERE t.board_id = #{boardId} <include refid="transferRange"/>
+        SELECT ${transferPeriod}, t.to_account_id, 0, 0, t.amount, 0 FROM <include refid="transfers"/>
+        WHERE TRUE <include refid="transferRange"/>
     </sql>
 
     <sql id="accountTotals">

@@ -2,36 +2,52 @@
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="it.vitalegi.spesucce.transfer.TransferMapper">
 
-    <sql id="columns">
-        t.id, t.board_id, t.transfer_date AS date, t.from_account_id, t.to_account_id, t.amount, t.description,
-        COALESCE(cu.display_name, cu.username) AS created_by, t.created_at, COALESCE(uu.display_name, uu.username) AS updated_by, t.updated_at
-        FROM transfer t
+    <!-- Colonne di un trasferimento (reale o occorrenza di un trasferimento ricorrente) da una sorgente con alias "t" -->
+    <sql id="select">
+        t.id, t.recurrence_id, t.board_id, t.transfer_date AS date, t.from_account_id, t.to_account_id, t.amount,
+        t.description, COALESCE(cu.display_name, cu.username) AS created_by, t.created_at,
+        COALESCE(uu.display_name, uu.username) AS updated_by, t.updated_at
+    </sql>
+
+    <sql id="joins">
         JOIN app_user cu ON cu.id = t.created_by
         JOIN app_user uu ON uu.id = t.updated_by
     </sql>
 
+    <!-- Trasferimenti reali e occorrenze fino a "to" (senza "to": fino a oggi) -->
+    <sql id="searchSource">
+        FROM (<include refid="it.vitalegi.spesucce.transfer.TransferRecurrenceMapper.allTransfers">
+            <property name="until" value="COALESCE(#{to}::date, current_date)"/>
+        </include>) t
+    </sql>
+
     <sql id="searchWhere">
-        WHERE t.board_id = #{boardId}
+        WHERE TRUE
         <if test="accountId != null">AND (t.from_account_id = #{accountId} OR t.to_account_id = #{accountId})</if>
         <if test="from != null">AND t.transfer_date &gt;= #{from}</if>
         <if test="to != null">AND t.transfer_date &lt;= #{to}</if>
     </sql>
 
     <select id="search" resultType="it.vitalegi.spesucce.transfer.Transfer">
-        SELECT <include refid="columns"/>
+        SELECT <include refid="select"/>
+        <include refid="searchSource"/>
+        <include refid="joins"/>
         <include refid="searchWhere"/>
-        ORDER BY t.transfer_date DESC, t.id DESC
+        ORDER BY t.transfer_date DESC, t.id DESC NULLS LAST, t.recurrence_id DESC
         LIMIT #{limit} OFFSET #{offset}
     </select>
 
     <select id="count" resultType="long">
-        SELECT count(*) FROM transfer t
+        SELECT count(*)
+        <include refid="searchSource"/>
         <include refid="searchWhere"/>
     </select>
 
     <select id="find" resultType="it.vitalegi.spesucce.transfer.Transfer">
-        SELECT <include refid="columns"/>
-        WHERE t.board_id = #{boardId} AND t.id = #{transferId}
+        SELECT <include refid="select"/>
+        FROM (<include refid="it.vitalegi.spesucce.transfer.TransferRecurrenceMapper.realTransfers"/>) t
+        <include refid="joins"/>
+        WHERE t.id = #{transferId}
     </select>
 
 </mapper>

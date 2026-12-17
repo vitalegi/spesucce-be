@@ -29,6 +29,8 @@ erDiagram
     account ||--o{ goal_share : "quota"
     board ||--o{ recurrence : "contiene"
     recurrence ||--o{ recurrence_tag : "ha"
+    board ||--o{ transfer_recurrence : "contiene"
+    account ||--o{ transfer_recurrence : "origine / destinazione"
     board ||--o{ audit_log : "storico"
     app_user ||--o{ audit_log : "autore"
 ```
@@ -138,6 +140,15 @@ Le **occorrenze non sono salvate**: si calcolano al volo nelle query (frammenti 
 ridotto alla lunghezza del mese (31/01 → 28/02 → 31/03 → 30/04). Non esiste una tabella di eccezioni: le modifiche
 "da qui in poi" chiudono la serie e ne creano una nuova (vedi [flows.md](flows.md#ricorrenze)).
 
+### `transfer_recurrence`
+Serie ricorrente di trasferimenti: stessi campi di un trasferimento (`from_account_id`, `to_account_id` diversi,
+importo > 0, descrizione, autori) più `frequency`, `start_date` e `end_date` opzionale, con le stesse regole di
+`recurrence`. È una **tabella separata** apposta: statistiche di spesa e cashflow leggono solo `recurrence`, quindi un
+trasferimento ricorrente non può mai finire tra le spese. Le date delle occorrenze vengono dal frammento comune
+`series` di `RecurrenceMapper.xml`; i frammenti `occurrences` / `allTransfers` di `TransferRecurrenceMapper.xml`
+uniscono trasferimenti reali e occorrenze per l'elenco dei trasferimenti, i saldi, le statistiche per account e gli
+obiettivi.
+
 ### `audit_log`
 Storico delle modifiche di una board (BE-17), una riga per elemento creato, modificato o eliminato.
 
@@ -145,7 +156,7 @@ Storico delle modifiche di una board (BE-17), una riga per elemento creato, modi
 |---|---|
 | `user_id` | chi ha fatto la modifica |
 | `created_at` | istante della modifica (`clock_timestamp()`) |
-| `entity_type` | `BOARD`, `MEMBER`, `ACCOUNT`, `CATEGORY`, `TAG`, `ENTRY`, `TRANSFER`, `RECURRENCE`, `GOAL` |
+| `entity_type` | `BOARD`, `MEMBER`, `ACCOUNT`, `CATEGORY`, `TAG`, `ENTRY`, `TRANSFER`, `RECURRENCE`, `TRANSFER_RECURRENCE`, `GOAL` |
 | `entity_id` | id dell'elemento (per `MEMBER` l'id dell'utente) |
 | `action` | `CREATE`, `UPDATE`, `DELETE` |
 | `data` | `JSONB`: l'elemento come lo restituiscono le API, **dopo** la modifica (o **prima** dell'eliminazione) |
@@ -159,7 +170,7 @@ l'`UPDATE` della serie chiusa e il `CREATE` della nuova.
 | Elemento | Regola | Implementazione |
 |---|---|---|
 | Board | logica, poi definitiva dopo 30 giorni | `deleted_at` + `BoardPurgeService` |
-| Account con movimenti (entry, trasferimenti o ricorrenze) | non cancellabile (409) | controllo nel service + FK `entry.account_id`, `transfer.*_account_id`, `recurrence.account_id` |
+| Account con movimenti (entry, trasferimenti o ricorrenze) | non cancellabile (409) | controllo nel service + FK `entry.account_id`, `transfer.*_account_id`, `recurrence.account_id`, `transfer_recurrence.*_account_id` |
 | Categoria con entry o ricorrenze | non cancellabile (409): vanno prima spostate o cancellate | controllo nel service + FK |
 | Tag | cancellabile, sparisce dalle entry | `ON DELETE CASCADE` su `entry_tag` |
 | Obiettivo | cancellabile; sparisce con la sua categoria | `ON DELETE CASCADE` su `goal.category_id` e `goal_share` |
