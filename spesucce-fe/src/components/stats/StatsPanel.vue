@@ -26,6 +26,7 @@ import {
   categoryTrend,
   expenseShare,
   incomeExpenseTrend,
+  totalBalance,
 } from './chartData'
 import type {
   AccountBalance,
@@ -41,13 +42,13 @@ const registry = useRegistryStore()
 const period = ref<Period>({ kind: 'month', anchor: new Date() })
 
 /** Grafici temporali, ognuno con il proprio span (giornaliero, settimanale, ...). */
-type ChartKey = 'trend' | 'category' | 'balance'
+type ChartKey = 'trend' | 'category' | 'total' | 'balance'
 type Spans = Record<ChartKey, Granularity>
 
 const spans = ref<Spans>(defaultSpans(period.value))
 function defaultSpans(p: Period): Spans {
   const g = granularityOf(p)
-  return { trend: g, category: g, balance: g }
+  return { trend: g, category: g, total: g, balance: g }
 }
 
 /**
@@ -69,9 +70,15 @@ interface BalanceData {
   points: AccountBalance[]
   granularity: Granularity
 }
-const totals = shallowRef<{ summary: Summary | null; balances: AccountBalance[] }>({
+/** `to`: fine dell'intervallo dei grafici, per sapere quali account erano gia' chiusi nel periodo */
+const totals = shallowRef<{
+  summary: Summary | null
+  balances: AccountBalance[]
+  to: string | null
+}>({
   summary: null,
   balances: [],
+  to: null,
 })
 const trendData = shallowRef<TrendData>({ points: [], granularity: spans.value.trend })
 const categoryData = shallowRef<CategoryData>({
@@ -80,6 +87,7 @@ const categoryData = shallowRef<CategoryData>({
   granularity: spans.value.category,
 })
 const balanceData = shallowRef<BalanceData>({ points: [], granularity: spans.value.balance })
+const totalData = shallowRef<BalanceData>({ points: [], granularity: spans.value.total })
 const summary = computed(() => totals.value.summary)
 const balances = computed(() => totals.value.balances)
 const loading = ref(false)
@@ -115,7 +123,7 @@ const fetchBalance = async (boardId: number, r: Range, g: Granularity): Promise<
  * (periodo o span) non deve sovrascriverla.
  */
 let periodRequest = 0
-const chartRequest: Record<ChartKey, number> = { trend: 0, category: 0, balance: 0 }
+const chartRequest: Record<ChartKey, number> = { trend: 0, category: 0, total: 0, balance: 0 }
 /** Intervallo dei grafici del periodo corrente ("tutto" parte dal primo movimento), riusato al cambio di span. */
 let chartRange: Promise<Range> | null = null
 
@@ -126,6 +134,7 @@ async function load() {
   const charts = {
     trend: ++chartRequest.trend,
     category: ++chartRequest.category,
+    total: ++chartRequest.total,
     balance: ++chartRequest.balance,
   }
   loading.value = true
@@ -139,17 +148,21 @@ async function load() {
     const r = await chartRange
     const s = spans.value
     const trend = fetchTrend(boardId, r, s.trend)
-    const [sm, b, t, c, bt] = await Promise.all([
+    const balance = fetchBalance(boardId, r, s.balance)
+    const [sm, b, t, c, bt, tt] = await Promise.all([
       statsApi.summary(boardId, range?.from, range?.to),
       statsApi.balances(boardId, r.to),
       trend,
       fetchCategory(boardId, r, s.category, s.category === s.trend ? trend : undefined),
-      fetchBalance(boardId, r, s.balance),
+      balance,
+      // stesso span del saldo per account: una sola richiesta per i due grafici
+      s.total === s.balance ? balance : fetchBalance(boardId, r, s.total),
     ])
     if (request !== periodRequest) return
-    totals.value = { summary: sm, balances: b }
+    totals.value = { summary: sm, balances: b, to: r.to }
     if (charts.trend === chartRequest.trend) trendData.value = t
     if (charts.category === chartRequest.category) categoryData.value = c
+    if (charts.total === chartRequest.total) totalData.value = tt
     if (charts.balance === chartRequest.balance) balanceData.value = bt
   } catch (e) {
     if (request === periodRequest) error.value = errorMessage(e)
@@ -174,7 +187,9 @@ async function setSpan(key: ChartKey, g: Granularity) {
       if (request === chartRequest.category) categoryData.value = data
     } else {
       const data = await fetchBalance(boardId, r, g)
-      if (request === chartRequest.balance) balanceData.value = data
+      if (request !== chartRequest[key]) return
+      if (key === 'total') totalData.value = data
+      else balanceData.value = data
     }
   } catch (e) {
     if (request === chartRequest[key]) error.value = errorMessage(e)
@@ -194,6 +209,7 @@ function setPeriod(value: Period) {
   spans.value = {
     trend: keep(spans.value.trend),
     category: keep(spans.value.category),
+    total: keep(spans.value.total),
     balance: keep(spans.value.balance),
   }
   period.value = value
@@ -224,10 +240,11 @@ const categoryTrendChart = computed(() =>
 const trendChart = computed(() =>
   incomeExpenseTrend(trendData.value.points, trendData.value.granularity),
 )
+const totalChart = computed(() => totalBalance(totalData.value.points, totalData.value.granularity))
 const balanceChart = computed(() =>
   balanceLines(
     balanceData.value.points,
-    // nei grafici solo gli account movimentati nel periodo; la tabella sotto li mostra tutti
+    // nei grafici solo gli account movimentati nel periodo; la tabella sotto anche gli altri ancora aperti
     accountsWithMovements(registry.accounts, summary.value?.byAccount ?? []),
     balanceData.value.granularity,
   ),
@@ -297,13 +314,44 @@ const categoryTrendOptions = computed(() => {
     },
   }
 })
-const trendOptions = computed(() => buildOptions('y', true))
+/**
+ * Entrate e uscite con il netto: la linea ha `order` minore per stare sopra le barre, ma Chart.js ordina anche la
+ * legenda per `order`; qui torna all'ordine delle serie (Entrate, Uscite, Netto).
+ */
+const trendOptions = computed(() => {
+  const base = buildOptions('y', true)
+  return {
+    ...base,
+    plugins: {
+      ...base.plugins,
+      legend: {
+        ...base.plugins.legend,
+        labels: {
+          sort: (a: { datasetIndex?: number }, b: { datasetIndex?: number }) =>
+            (a.datasetIndex ?? 0) - (b.datasetIndex ?? 0),
+        },
+      },
+    },
+  }
+})
 // legenda solo con piu' linee: il booleano cambia di rado, cosi' le opzioni non cambiano a ogni nuovo dato
 const balanceLegend = computed(() => balanceChart.value.datasets.length > 1)
 const balanceOptions = computed(() => buildOptions('y', balanceLegend.value))
+const totalOptions = computed(() => buildOptions('y', false))
+
+/** Account della tabella: fuori quelli gia' chiusi alla fine del periodo e senza movimenti nel periodo. */
+const tableAccounts = computed(() => {
+  const moved = new Set(
+    accountsWithMovements(registry.accounts, summary.value?.byAccount ?? []).map((a) => a.id),
+  )
+  const end = totals.value.to
+  return registry.accounts.filter(
+    (a) => moved.has(a.id) || !a.closedAt || (end !== null && a.closedAt > end),
+  )
+})
 
 const accountRows = computed(() =>
-  registry.accounts.map((account) => {
+  tableAccounts.value.map((account) => {
     const totals = summary.value?.byAccount.find((t) => t.accountId === account.id)
     return {
       id: account.id,
@@ -405,6 +453,20 @@ defineExpose({
       >
         <BarChart :data="categoryTrendChart" :options="categoryTrendOptions" />
       </div>
+    </figure>
+    <figure class="chart-card wide" data-testid="total-balance">
+      <figcaption class="with-menu">
+        <span>Saldo complessivo</span>
+        <USelect
+          :model-value="spans.total"
+          :items="spanItems"
+          size="sm"
+          aria-label="Span del grafico Saldo complessivo"
+          class="w-36"
+          @update:model-value="(v: Granularity) => setSpan('total', v)"
+        />
+      </figcaption>
+      <div class="chart"><LineChart :data="totalChart" :options="totalOptions" /></div>
     </figure>
     <figure class="chart-card wide">
       <figcaption class="with-menu">

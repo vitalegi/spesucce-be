@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import {
+  type BarLineDataset,
   OTHER_COLOR,
   accountsWithMovements,
   categoryTrend,
@@ -7,6 +8,7 @@ import {
   seriesColor,
   balanceLines,
   incomeExpenseTrend,
+  totalBalance,
   SERIES,
 } from '../chartData'
 
@@ -23,9 +25,51 @@ describe('chart data', () => {
         )
 
         expect(data.labels).toEqual(['ott 2026', 'nov 2026'])
-        expect(data.datasets.map((d) => d.label)).toEqual(['Entrate', 'Uscite'])
+        expect(data.datasets.map((d) => d.label)).toEqual(['Entrate', 'Uscite', 'Netto'])
         expect(data.datasets[1]!.data).toEqual([300, 150])
-        expect(data.datasets.map((d) => d.backgroundColor)).toEqual([SERIES[0], SERIES[1]])
+        expect(data.datasets.slice(0, 2).map((d) => d.backgroundColor)).toEqual([
+          SERIES[0],
+          SERIES[1],
+        ])
+      })
+
+      it('then the net of each period is a line on the same axis, drawn over the bars', () => {
+        const data = incomeExpenseTrend(
+          [
+            { periodStart: '2026-10-01', income: 100, expense: 100 },
+            { periodStart: '2026-11-01', income: 0, expense: 150 },
+            { periodStart: '2026-12-01', income: 2000, expense: 300 },
+          ],
+          'MONTH',
+        )
+
+        const net = data.datasets[2] as BarLineDataset
+        expect(net.type).toBe('line')
+        expect(net.data).toEqual([0, -150, 1700])
+        expect(net.yAxisID).toBeUndefined()
+        expect(net.order).toBeLessThan(data.datasets[0]!.order!)
+      })
+    })
+  })
+
+  describe('given balances of three accounts, one closed in the middle', () => {
+    describe('when the total balance is built', () => {
+      it('then each period end has the sum of the balances of all accounts', () => {
+        const data = totalBalance(
+          [
+            { date: '2026-01-31', accountId: 1, balance: 100 },
+            { date: '2026-01-31', accountId: 2, balance: 50.5 },
+            { date: '2026-01-31', accountId: 3, balance: -20 },
+            { date: '2026-02-28', accountId: 1, balance: 300 },
+            { date: '2026-02-28', accountId: 3, balance: -10 },
+          ],
+          'MONTH',
+        )
+
+        expect(data.labels).toEqual(['gen 2026', 'feb 2026'])
+        expect(data.datasets).toHaveLength(1)
+        expect(data.datasets[0]!.label).toBe('Saldo complessivo')
+        expect(data.datasets[0]!.data).toEqual([130.5, 290])
       })
     })
   })

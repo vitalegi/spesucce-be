@@ -183,7 +183,7 @@ dalla prima pagina. I trasferimenti non hanno categoria (modello B: contano solo
 ### Statistiche
 `StatsPanel` parte dal mese corrente. Il periodo (`composables/period.ts`) dà l'intervallo dei grafici e lo span di
 default (`granularityOf`): giorni per mese e 30 giorni, settimane per 90 giorni, mesi per anno e "tutto". Ogni grafico
-temporale (Entrate e uscite, Uscite per categoria nel tempo, Saldo per account) ha un menu con lo span
+temporale (Entrate e uscite, Uscite per categoria nel tempo, Saldo complessivo, Saldo per account) ha un menu con lo span
 (giornaliero/settimanale/mensile/trimestrale/annuale): le voci dipendono dal periodo (`granularityOptions`: mese e
 30 gg → giornaliero, settimanale; 90 gg → giornaliero, settimanale, mensile; anno → settimanale, mensile,
 trimestrale; tutto → settimanale, mensile, trimestrale, annuale). I trimestri sono quelli di calendario (da gennaio,
@@ -192,7 +192,8 @@ il suo span se è ancora offerto, altrimenti torna al default.
 Per ogni cambio di periodo si chiamano in parallelo `stats/summary` (riquadri, categorie, tabella), `balances` alla
 fine del periodo, `stats/trend`, `stats/trend?groupBy=CATEGORY` (`statsApi.categoryTrend`, con `stats/trend` allo
 stesso span per avere tutti i periodi, riusato se lo span coincide con quello di Entrate e uscite) e
-`stats/balance-trend`, ognuno con lo span del suo grafico. Con "tutto" il riepilogo non ha date e i grafici partono
+`stats/balance-trend`, ognuno con lo span del suo grafico (il saldo complessivo riusa `stats/balance-trend` del saldo
+per account se lo span coincide). Con "tutto" il riepilogo non ha date e i grafici partono
 dalla data del primo movimento (`statsApi.firstDate`: prima entry in ordine di data) fino a oggi.
 I risultati di un periodo si assegnano insieme, ognuno con lo span con cui è stato chiesto: i grafici cambiano una
 sola volta per cambio di periodo o di span e mai con lo span nuovo sui dati vecchi; una risposta arrivata dopo quella
@@ -205,7 +206,17 @@ in `chartSetup.ts` solo le parti di Chart.js usate e aggiornano il grafico esist
 (`stats/chartData.ts`). Colori dalla palette categorica di riferimento (`SERIES`, validata per il daltonismo), assegnati
 in ordine fisso: entrate = serie 1, uscite = serie 2, saldi = un colore per account nell'ordine delle anagrafiche (al
 massimo 8 linee, gli altri account restano nella tabella). Nei grafici compaiono solo gli account con movimenti nel
-periodo (`accountsWithMovements`: entrate, uscite o trasferimenti diversi da zero); la tabella li mostra tutti. Legenda solo con più serie, importi in valuta su assi e tooltip.
+periodo (`accountsWithMovements`: entrate, uscite o trasferimenti diversi da zero). La tabella mostra anche gli account
+senza movimenti, tranne quelli già chiusi alla fine del periodo (`closedAt` non successiva alla fine dell'intervallo dei
+grafici): un account chiuso dopo il periodo era ancora aperto e resta. Legenda solo con più serie, importi in valuta su assi e tooltip.
+
+- **Entrate e uscite**: barre affiancate per periodo e il **netto** (entrate − uscite) come linea con i punti
+  (`NET_COLOR`), sulla stessa scala delle barre, non su un secondo asse: un periodo in pari cade sullo zero e un netto
+  negativo scende sotto lo zero. La linea ha `order` minore per stare sopra le barre; la legenda torna all'ordine delle
+  serie (Entrate, Uscite, Netto). Per la linea dentro un grafico a barre `BarChart.vue` usa il componente `Chart` di
+  vue-chartjs con `type="bar"`.
+- **Saldo complessivo**: una linea con la somma dei saldi di tutti gli account a fine periodo (`totalBalance`), anche
+  di quelli che non compaiono nel grafico per account.
 
 - **Uscite per categoria** (FE-26): ciambella (`expenseShare`) con le 9 categorie che pesano di più sulle uscite
   del periodo (`PIE_SLICES`), dalla maggiore; le altre sommate in "Altro", sempre ultima e grigia (`OTHER_COLOR`). Il tooltip

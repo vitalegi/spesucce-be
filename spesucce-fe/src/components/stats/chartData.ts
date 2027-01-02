@@ -42,7 +42,27 @@ export interface BarDataset {
   backgroundColor: string
   borderRadius: number
   maxBarThickness: number
+  /** ordine di disegno: con `order` minore si disegna sopra */
+  order?: number
 }
+
+/** Linea dentro un grafico a barre (netto sopra entrate e uscite), sullo stesso asse y delle barre. */
+export interface BarLineDataset {
+  type: 'line'
+  label: string
+  data: number[]
+  borderColor: string
+  backgroundColor: string
+  borderWidth: number
+  pointRadius: number
+  pointHoverRadius: number
+  tension: number
+  order: number
+  yAxisID?: string
+}
+
+/** Colore della linea del netto: distinto da Entrate e Uscite. */
+export const NET_COLOR = SERIES[6]
 
 export interface LineDataset {
   label: string
@@ -87,24 +107,71 @@ export function periodTick(isoDate: string, granularity: Granularity): string {
   }
 }
 
-/** Entrate e uscite per periodo, colori fissi (Entrate = serie 1, Uscite = serie 2). */
+/**
+ * Entrate e uscite per periodo, colori fissi (Entrate = serie 1, Uscite = serie 2), e il netto (entrate - uscite)
+ * come linea sopra le barre, sulla stessa scala: un periodo in pari cade sullo zero.
+ */
 export function incomeExpenseTrend(
   points: TrendPoint[],
   granularity: Granularity,
-): ChartData<BarDataset> {
+): ChartData<BarDataset | BarLineDataset> {
   return {
     labels: points.map((p) => periodTick(p.periodStart, granularity)),
     datasets: [
-      bar(
-        'Entrate',
-        points.map((p) => p.income),
-        SERIES[0],
-      ),
-      bar(
-        'Uscite',
-        points.map((p) => p.expense),
-        SERIES[1],
-      ),
+      {
+        ...bar(
+          'Entrate',
+          points.map((p) => p.income),
+          SERIES[0],
+        ),
+        order: 1,
+      },
+      {
+        ...bar(
+          'Uscite',
+          points.map((p) => p.expense),
+          SERIES[1],
+        ),
+        order: 1,
+      },
+      {
+        type: 'line',
+        label: 'Netto',
+        data: points.map((p) => p.income - p.expense),
+        borderColor: NET_COLOR,
+        backgroundColor: NET_COLOR,
+        borderWidth: 2,
+        pointRadius: 3,
+        pointHoverRadius: 5,
+        tension: 0,
+        order: 0,
+      },
+    ],
+  }
+}
+
+/** Saldo complessivo a fine periodo: somma dei saldi di tutti gli account (anche quelli non nel grafico per account). */
+export function totalBalance(
+  points: AccountBalance[],
+  granularity: Granularity,
+): ChartData<LineDataset> {
+  const totals = new Map<string, number>()
+  for (const p of points) totals.set(p.date, (totals.get(p.date) ?? 0) + p.balance)
+  const dates = [...totals.keys()].sort()
+  return {
+    labels: dates.map((d) => periodTick(d, granularity)),
+    datasets: [
+      {
+        label: 'Saldo complessivo',
+        // somma arrotondata al centesimo: evita code binarie (0,1 + 0,2)
+        data: dates.map((d) => Math.round(totals.get(d)! * 100) / 100),
+        borderColor: SERIES[0],
+        backgroundColor: SERIES[0],
+        borderWidth: 2,
+        pointRadius: 0,
+        pointHoverRadius: 5,
+        tension: 0,
+      },
     ],
   }
 }

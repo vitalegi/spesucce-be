@@ -195,8 +195,9 @@ describe('StatsPanel', () => {
 
         expect(reinits).toEqual([
           { type: 'pie', labels: ['Spesa'], values: [40] },
-          { type: 'bar', labels: ['gen 2026'], values: [100, 40] },
+          { type: 'bar', labels: ['gen 2026'], values: [100, 40, 60] },
           { type: 'bar', labels: ['gen 2026'], values: [40] },
+          { type: 'line', labels: ['gen 2026'], values: [60] },
           { type: 'line', labels: ['gen 2026'], values: [60] },
         ])
       })
@@ -266,7 +267,12 @@ describe('StatsPanel', () => {
         expect(statsApi.categoryTrend).not.toHaveBeenCalled()
         expect(statsApi.balanceTrend).not.toHaveBeenCalled()
         expect(statsApi.summary).not.toHaveBeenCalled()
-        expect(wrapper.vm.spans).toEqual({ trend: 'WEEK', category: 'DAY', balance: 'DAY' })
+        expect(wrapper.vm.spans).toEqual({
+          trend: 'WEEK',
+          category: 'DAY',
+          total: 'DAY',
+          balance: 'DAY',
+        })
       })
     })
 
@@ -300,7 +306,12 @@ describe('StatsPanel', () => {
         wrapper.vm.setKind('year')
         await flushPromises()
 
-        expect(wrapper.vm.spans).toEqual({ trend: 'WEEK', category: 'MONTH', balance: 'MONTH' })
+        expect(wrapper.vm.spans).toEqual({
+          trend: 'WEEK',
+          category: 'MONTH',
+          total: 'MONTH',
+          balance: 'MONTH',
+        })
         expect(statsApi.trend).toHaveBeenCalledWith(1, '2026-01-01', '2026-12-31', 'WEEK')
         expect(statsApi.balanceTrend).toHaveBeenLastCalledWith(
           1,
@@ -321,12 +332,103 @@ describe('StatsPanel', () => {
         expect(menus.map((m) => m.attributes('aria-label'))).toEqual([
           'Span del grafico Entrate e uscite',
           'Span del grafico Uscite per categoria nel tempo',
+          'Span del grafico Saldo complessivo',
           'Span del grafico Saldo per account',
         ])
         expect(wrapper.vm.spanItems.map((i: { label: string }) => i.label)).toEqual([
           'Giornaliero',
           'Settimanale',
         ])
+      })
+    })
+  })
+
+  describe('given the income/expense chart with the net line', () => {
+    describe('when its legend is sorted', () => {
+      it('then the series follow Entrate, Uscite, Netto, even if the line is drawn on top', async () => {
+        const options: unknown[] = []
+        const BarStub = defineComponent({
+          props: { data: Object, options: Object },
+          setup(props) {
+            options.push(props.options)
+            return () => h('canvas')
+          },
+        })
+        mountWithApp(StatsPanel, {
+          pinia,
+          stubs: { BarChart: BarStub, LineChart: true, PieChart: true },
+        })
+        await flushPromises()
+        const trend = options[0] as {
+          plugins: { legend: { labels: { sort: (a: object, b: object) => number } } }
+        }
+        const items = [{ datasetIndex: 2 }, { datasetIndex: 0 }, { datasetIndex: 1 }]
+
+        const sorted = [...items].sort(trend.plugins.legend.labels.sort)
+
+        expect(sorted.map((i) => i.datasetIndex)).toEqual([0, 1, 2])
+      })
+    })
+  })
+
+  describe('given the total balance chart', () => {
+    describe('when it has the same span as the balance by account', () => {
+      it('then the balance trend is loaded once for both', async () => {
+        mount()
+        await flushPromises()
+
+        expect(statsApi.balanceTrend).toHaveBeenCalledTimes(1)
+      })
+    })
+
+    describe('when the quarterly span is chosen for it in the year', () => {
+      it('then only its balance trend is reloaded, by quarter', async () => {
+        const wrapper = mount()
+        wrapper.vm.setKind('year')
+        await flushPromises()
+        vi.mocked(statsApi.balanceTrend).mockClear()
+        vi.mocked(statsApi.trend).mockClear()
+
+        wrapper.vm.setSpan('total', 'QUARTER')
+        await flushPromises()
+
+        expect(statsApi.balanceTrend).toHaveBeenCalledTimes(1)
+        expect(statsApi.balanceTrend).toHaveBeenCalledWith(1, '2026-01-01', '2026-12-31', 'QUARTER')
+        expect(statsApi.trend).not.toHaveBeenCalled()
+        expect(wrapper.vm.spans.balance).toBe('MONTH')
+      })
+    })
+  })
+
+  describe('given accounts closed before the end of the period', () => {
+    beforeEach(() => {
+      const registry = useRegistryStore()
+      registry.accounts = [
+        { id: 1, boardId: 1, name: 'Intesa', initialBalance: 0 },
+        { id: 2, boardId: 1, name: 'Arancio', initialBalance: 0, closedAt: '2026-05-31' },
+        { id: 3, boardId: 1, name: 'Widiba', initialBalance: 0, closedAt: '2026-11-10' },
+        { id: 4, boardId: 1, name: 'Directa', initialBalance: 0, closedAt: '2026-12-15' },
+        { id: 5, boardId: 1, name: 'Contante', initialBalance: 0 },
+      ]
+      vi.mocked(statsApi.summary).mockResolvedValue({
+        ...SUMMARY,
+        byAccount: [
+          ...SUMMARY.byAccount,
+          { accountId: 3, income: 0, expense: 0, transfersIn: 0, transfersOut: 40, netExpense: 40 },
+          { accountId: 2, income: 0, expense: 0, transfersIn: 0, transfersOut: 0, netExpense: 0 },
+        ],
+      })
+    })
+
+    describe('when the account table of the month is shown', () => {
+      it('then those without movements in the period are hidden, the others stay', async () => {
+        const wrapper = mount()
+        await flushPromises()
+
+        const names = wrapper
+          .findAll('[data-testid="stats-accounts"] tbody tr')
+          .map((row) => row.find('td').text())
+        expect(names).toEqual(['Intesa', 'Widiba', 'Directa', 'Contante'])
       })
     })
   })
